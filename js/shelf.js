@@ -1,541 +1,190 @@
-/* The Torch · issue shelf
-   Renders #shelf-root from window.TORCH.issues: info panel, a rack of CSS 3D books,
-   the shelf board and the controls. 3D by default, flat 2D on weak devices,
-   reduced motion, or when the reader picks it (saved in localStorage "torch-shelf").
+/* The Torch · the shelf. Fills #issues from window.TORCH.issues: a row of 3D books you can drag, swipe,
+   click or move along with the arrow keys. Books only ever move straight up, so they never run into each other.
+   Flat 2D on weak devices, with reduced motion, or by choice (localStorage "torch-shelf").
    Exposes window.TorchShelf = { flat, select(i), setFlat(bool) }. */
 {
-const root = document.getElementById("shelf-root");
+const root = document.getElementById("issues");
 const issues = (window.TORCH && Array.isArray(window.TORCH.issues)) ? window.TORCH.issues : [];
 const html = document.documentElement;
 const reduce = matchMedia("(prefers-reduced-motion: reduce)");
-const coarse = matchMedia("(pointer: coarse)");
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const arrow = d => `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="${d}" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>`;
 
-/* ---------- 3D or flat, decided once on load ---------- */
 let saved = null;
 try { saved = localStorage.getItem("torch-shelf"); } catch (e) {}
-const weak = reduce.matches ||
-  (navigator.hardwareConcurrency || 8) <= 2 ||
-  (navigator.deviceMemory || 8) <= 2;
-let flat = saved === "flat" ? true : saved === "3d" ? false : weak;
+const weak = reduce.matches || (navigator.hardwareConcurrency || 8) <= 2 || (navigator.deviceMemory || 8) <= 2;
+let flat = saved === "flat" || (saved !== "3d" && weak);
 html.classList.toggle("flat", flat);
 
-/* ---------- small helpers ---------- */
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const pad2 = n => String(n).padStart(2, "0");
-const readable = b => !!(b && (b.sample || !b.soon));
-function el(tag, cls, attrs, text) {
-  const n = document.createElement(tag);
-  if (cls) n.className = cls;
-  if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]);
-  if (text != null) n.textContent = text;
-  return n;
-}
-function hash(s) { // tiny stable hash → 0..1, so "soon" books vary but never jump between visits
-  let h = 2166136261;
-  for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); }
-  return ((h >>> 0) % 1000) / 1000;
-}
-// old: true = an issue from before the numbered ones; it goes by its label, not a number
-const tagOf = b => b.sample || b.old ? (b.label || "Sample") : "Nº " + b.no;
-const nameOf = b => b.sample || b.old ? (b.label || "Sample issue") : "Issue Nº " + b.no;
-const TORCH_SVG = '<svg viewBox="0 0 18 30" aria-hidden="true" focusable="false"><path d="M9 1c1.5 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 1.5.7 2.5 1.5 3C7 5.5 8 3 9 1z" fill="#ee5a1b"/><path d="M5 15h8l-2.2 14H7.2z" fill="currentColor"/></svg>';
-const SOON_TONES = [["#ece8e1", "#8a847b"], ["#e1dcd3", "#7f796f"], ["#f2efe9", "#8f897f"], ["#d9d3c9", "#76706a"], ["#e8e3da", "#837d73"]];
-
-if (root) {
-  if (!issues.length) {
-    root.append(el("p", "sh-empty", null, "No issues on the shelf yet."));
-  } else {
-    build();
-  }
-}
-
-function build() {
-  const N = issues.length;
-
-  /* per-book proportions (fractions of the shelf height) */
-  const books = issues.map((b, i) => {
-    const r = hash(b.id || i);
-    if (readable(b)) {
-      const t = clamp(0.085 + (b.pages || 12) * 0.0036, 0.11, 0.2);
-      return { b, i, ok: true, hs: 1, t, tone: [b.spine || "#111010", b.spineInk || "#f2efe9"] };
-    }
-    return { b, i, ok: false, hs: 0.9 + r * 0.075, t: 0.094 + hash((b.id || i) + "t") * 0.034,
-      tone: SOON_TONES[Math.floor(r * SOON_TONES.length) % SOON_TONES.length] };
-  });
-
-  /* ---------- markup ---------- */
-  const wrap = el("div", "sh");
-
-  // info panel
-  const info = el("div", "sh-info");
-  const count = el("p", "sh-count", { "aria-hidden": "true" });
-  const cNow = el("b"), cTot = el("span", null, null, pad2(N));
-  count.append(cNow, el("i"), cTot);
-  const live = el("div", "sh-live", { "aria-live": "polite", "aria-atomic": "true" });
-  const kicker = el("p", "sh-kicker");
-  const title = el("h2", "sh-title", { id: "sh-title" });
-  const meta = el("p", "sh-meta");
-  live.append(kicker, title, meta);
-  const read = el("button", "sh-read", { type: "button" });
-  const readLabel = el("span", null, null, "Read the issue");
-  read.append(readLabel, el("span", "sh-read-arrow", { "aria-hidden": "true" }, "→"));
-  info.append(count, live, read);
-
-  // stage: rack + board
-  const stage = el("div", "sh-stage");
-  const rack = el("div", "sh-rack", { role: "listbox", "aria-label": "Issues of The Torch", "aria-orientation": "horizontal" });
-  const slots = books.map(k => {
-    const { b, i, ok, tone } = k;
-    const label = ok ? `${nameOf(b)}, ${b.month || ""}`.replace(/, $/, "") : `${nameOf(b)}, coming soon`;
-    const slot = el("div", "sh-slot" + (ok ? "" : " is-soon"), {
-      role: "option", tabindex: "-1", "aria-selected": "false", "aria-label": label, "data-i": i
-    });
-    slot.style.setProperty("--i", i);
-    slot.style.setProperty("--c", tone[0]);
-    slot.style.setProperty("--tc", tone[1]);
-
-    const shade = el("i", "sh-shade", { "aria-hidden": "true" });
-    const shadeOn = el("i", "sh-shade sh-shade-on", { "aria-hidden": "true" });
-    const lean = el("div", "sh-lean", { "aria-hidden": "true" });
-    const pull = el("div", "sh-pull");
-    const turn = el("div", "sh-turn");
-
-    // spine (faces the viewer)
-    const spine = el("div", "sh-face sh-spine");
-    spine.append(b.sample || b.old ? el("span", "sh-dot") : el("span", "sh-no", null, "Nº " + b.no));
-    spine.append(el("span", "sh-rule"));
-    spine.append(el("span", "sh-t", null, ok ? "The Torch · " + (b.month || "") : "Coming soon"));
-    const foot = el("span", "sh-mark");
-    if (ok) foot.innerHTML = TORCH_SVG;
-    spine.append(foot);
-
-    // front cover (right-hand side of the book)
-    const cover = el("div", "sh-face sh-cover");
-    if (ok) {
-      const img = el("img", null, { alt: "", draggable: "false", decoding: "async" });
-      img.src = `${b.folder}/${b.thumbs === false ? "page-01" : "cover"}.${b.ext || "jpg"}`;
-      cover.append(img);
-    } else {
-      cover.classList.add("is-blank");
-      const inner = el("div", "sh-blank");
-      inner.append(el("b", null, null, "The Torch"), el("span", "sh-blank-no", null, nameOf(b)),
-        el("span", "sh-blank-soon", null, "Coming soon"));
-      if (b.month) inner.append(el("small", null, null, b.month));
-      cover.append(inner);
-    }
-    cover.append(el("i", "sh-dim"), el("i", "sh-gloss"));
-
-    const back = el("div", "sh-face sh-back");
-    const top = el("div", "sh-face sh-top");
-    const fore = el("div", "sh-face sh-fore");
-
-    turn.append(spine, cover, back, top, fore);
-    pull.append(turn);
-    lean.append(pull);
-    slot.append(shade, shadeOn, lean);
-    rack.append(slot);
-    return slot;
-  });
-  const board = el("div", "sh-board", { "aria-hidden": "true" });
-  const yr = (books.find(k => k.ok && k.b.year && !k.b.old) || {}).b;
-  board.append(el("span", "sh-plate", null, "The Torch · Archive" + (yr ? " · " + yr.year : "")));
-  stage.append(rack, board);
-
-  // nav arrows
-  const nav = el("div", "sh-nav");
-  const prev = el("button", "sh-arrow", { type: "button", "aria-label": "Previous issue" });
-  prev.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  const next = el("button", "sh-arrow", { type: "button", "aria-label": "Next issue" });
-  next.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-  nav.append(prev, next);
-
-  // ticks timeline, hint, mode switch
-  const ticks = el("div", "sh-ticks", { role: "group", "aria-label": "Issue timeline" });
-  const tickBtns = books.map(({ b, ok, i }) => {
-    const t = el("button", "sh-tick" + (ok ? "" : " is-soon"), { type: "button", tabindex: "-1", "data-i": i,
-      "aria-label": ok ? `${nameOf(b)}, ${b.month || ""}` : `${nameOf(b)}, coming soon`, title: ok ? `${tagOf(b)} · ${b.month || ""}` : `${nameOf(b)} · coming soon` });
-    ticks.append(t);
-    return t;
-  });
-  const foot = el("div", "sh-foot");
-  const hint = el("p", "sh-hint");
-  const mode = el("div", "sh-mode", { role: "group", "aria-label": "Shelf view" });
-  const b3d = el("button", null, { type: "button" }, "3D shelf");
-  const bFlat = el("button", null, { type: "button" }, "Flat shelf");
-  mode.append(b3d, bFlat);
-  foot.append(hint, mode);
-  wrap.append(info, stage, nav, ticks, foot);
-  root.append(wrap);
-
-  function setHint() {
-    hint.textContent = coarse.matches ? "Swipe · Tap a book · Tap again to read" : "Drag · Scroll · Arrow keys";
-  }
-  setHint();
-  coarse.addEventListener?.("change", setHint);
-
-  /* ---------- geometry (JS owns sizes so scroll targets are exact) ---------- */
-  let H = 300, PAD = 14;
-  const geo = [];
-  function layout() {
-    const w = stage.clientWidth || 600;
-    H = Math.round(clamp(Math.min(w * 0.62, innerHeight * 0.42), 188, 340));
-    PAD = Math.round(clamp(H * 0.05, 10, 18));
-    rack.style.setProperty("--H", H + "px");
-    rack.style.setProperty("--pad", PAD + "px");
-    books.forEach((k, i) => {
-      const hb = Math.round(H * k.hs);
-      const W = Math.max(22, Math.round(hb * k.t));
-      const D = Math.round(hb * 0.707);
-      geo[i] = { W, D, open: Math.round(D * 1.12) + PAD * 3 };
-      const s = slots[i].style;
-      s.setProperty("--Hb", hb + "px");
-      s.setProperty("--W", W + "px");
-      s.setProperty("--D", D + "px");
-      s.setProperty("--open", geo[i].open + "px");
-    });
-  }
-
-  /* ---------- selection ---------- */
-  let cur = -1;
-  function select(i, opt) {
-    opt = opt || {};
-    i = clamp(i | 0, 0, N - 1);
-    if (i === cur && !opt.force) { if (opt.scroll !== false) center(i, opt.instant); return; }
-    const last = cur;
-    cur = i;
-
-    // FLIP: remember where every slot is, change widths, then slide them from there
-    const animate = !flat && !reduce.matches && last !== -1 && opt.instant !== true;
-    const before = animate ? slots.map(s => s.getBoundingClientRect().left) : null;
-
-    slots.forEach((s, k) => {
-      const on = k === i;
-      s.classList.toggle("is-on", on);
-      s.setAttribute("aria-selected", on ? "true" : "false");
-      s.tabIndex = on ? 0 : -1;
-    });
-
-    if (animate) {
-      slots.forEach(s => { s.style.transition = "none"; s.style.transform = "none"; });
-      const after = slots.map(s => s.getBoundingClientRect().left);
-      slots.forEach((s, k) => {
-        const d = before[k] - after[k];
-        s.style.transform = Math.abs(d) > 0.5 ? `translateX(${d.toFixed(1)}px)` : "";
-      });
-      void rack.offsetWidth;
-      slots.forEach(s => { s.style.transition = ""; s.style.transform = ""; });
-    }
-
-    tickBtns.forEach((t, k) => k === i ? t.setAttribute("aria-current", "true") : t.removeAttribute("aria-current"));
-    ticks.style.setProperty("--at", N > 1 ? i / (N - 1) : 0);
-    prev.disabled = i === 0;
-    next.disabled = i === N - 1;
-    paintInfo(books[i], last !== -1);
-    if (opt.focus) slots[i].focus({ preventScroll: true });
-    if (opt.scroll !== false) center(i, opt.instant);
-    kick(900);
-  }
-
-  function paintInfo(k, animate) {
-    const b = k.b;
-    cNow.textContent = pad2(k.i + 1);
-    kicker.textContent = "";
-    if (k.ok) {
-      kicker.append(el("span", null, null, b.sample || b.old ? `${b.label || "Sample issue"} · ${b.month || ""}` : `Issue Nº ${b.no} · ${b.month || ""}`));
-      title.textContent = "";   // Cipher asked to drop the issue title here (2026-12-22)
-      const bits = [];
-      if (b.pages) bits.push(b.pages + " pages");
-      if (b.year) bits.push(b.year + " school year");
-      meta.textContent = bits.join(" · ");
-      readLabel.textContent = "Read the issue";
-      read.disabled = false;
-      read.removeAttribute("aria-disabled");
-    } else {
-      kicker.append(el("span", "sh-soon-tag", null, "Coming soon"),
-        el("span", null, null, `Issue Nº ${b.no}` + (b.month ? " · " + b.month : "")));
-      title.textContent = `Issue Nº ${b.no} is on its way`;
-      meta.textContent = b.note || "Still being written. Want to be in it? Talk to the club advisors.";
-      readLabel.textContent = "Not out yet";
-      read.disabled = true;
-    }
-    if (animate && !reduce.matches) {
-      info.classList.remove("is-swap");
-      void info.offsetWidth;
-      info.classList.add("is-swap");
-    }
-  }
-
-  function center(i, instant) {
-    const s = slots[i];
-    const max = rack.scrollWidth - rack.clientWidth;
-    if (max <= 0) return;
-    const target = clamp(s.offsetLeft + s.offsetWidth / 2 - rack.clientWidth / 2, 0, max);
-    stopMotion();
-    rack.scrollTo({ left: target, behavior: instant || flat || reduce.matches ? "auto" : "smooth" });
-  }
-
-  function openIssue(k) {
-    if (!k || !k.ok) return;
-    const R = window.TorchReader;
-    if (R && typeof R.open === "function") R.open(k.b, 0);
-    else if (k.b.id) location.hash = "#" + k.b.id;
-  }
-
-  /* ---------- 3D view: vanishing point per book, stacking, scroll lean ---------- */
-  let raf = 0, runUntil = 0, lean = 0, leanTarget = 0, lastLeft = 0, lastT = 0;
-  let wheelTarget = null, glideV = 0, gliding = false, dragging = null, moved = false;
-  const zs = [], vxs = [], tilts = [];
-  const leans = slots.map(s => s.querySelector(".sh-lean"));
-
-  function kick(ms) {
-    runUntil = Math.max(runUntil, performance.now() + (ms || 0));
-    if (!raf) raf = requestAnimationFrame(frame);
-  }
-
-  function frame(t) {
-    raf = 0;
-    const dt = Math.min(48, t - (frame.t || t) || 16);
-    frame.t = t;
-
-    // smooth wheel scrolling
-    if (wheelTarget != null) {
-      const d = wheelTarget - rack.scrollLeft;
-      if (Math.abs(d) < 1) { rack.scrollLeft = wheelTarget; wheelTarget = null; }
-      else rack.scrollLeft += Math.sign(d) * Math.max(1, Math.abs(d) * (1 - Math.pow(0.8, dt / 16)));
-    }
-    // inertial glide after a mouse drag
-    if (gliding) {
-      const before = rack.scrollLeft;
-      rack.scrollLeft += glideV * dt;
-      glideV *= Math.pow(0.94, dt / 16);
-      if (Math.abs(glideV) < 0.02 || rack.scrollLeft === before) stopMotion();
-    }
-
-    if (!flat && !reduce.matches) {
-      leanTarget *= Math.pow(0.82, dt / 16);
-      lean += (leanTarget - lean) * (1 - Math.pow(0.84, dt / 16));
-      if (Math.abs(lean) < 0.02 && Math.abs(leanTarget) < 0.02) lean = 0;
-    }
-    if (!flat) view();
-
-    if (t < runUntil || wheelTarget != null || gliding || dragging || Math.abs(lean) > 0.02) {
-      raf = requestAnimationFrame(frame);
-    } else frame.t = 0;
-  }
-
-  function view() {
-    // read everything first, then write (one layout per frame)
-    const rr = rack.getBoundingClientRect();
-    const cx = rr.left + rr.width / 2;
-    const lim = Math.max(240, rr.width * 0.6);
-    const centers = slots.map(s => { const r = s.getBoundingClientRect(); return r.left + r.width / 2; });
-    let ci = 0, best = Infinity;
-    centers.forEach((c, k) => { const d = Math.abs(c - cx); if (d < best) { best = d; ci = k; } });
-    // Only write what changed, and straight to the property: a custom property on the rack
-    // would restyle every face of every book on every frame.
-    const tilt = reduce.matches ? "" : (Math.round(lean * 20) / 20).toFixed(2);
-    centers.forEach((c, k) => {
-      const vx = Math.round(clamp(cx - c, -lim, lim) * 2) / 2;
-      if (vxs[k] !== vx) { vxs[k] = vx; slots[k].style.perspectiveOrigin = `calc(50% + ${vx}px) -90px`; }
-      const z = k === cur ? N + 5 : N - Math.abs(k - ci);
-      if (zs[k] !== z) { zs[k] = z; slots[k].style.zIndex = z; }
-      const tk = k === cur || tilt === "0.00" ? "" : tilt;   // the pulled-out book stays upright
-      if (tilts[k] !== tk) {
-        tilts[k] = tk;
-        leans[k].style.transform = tk ? `rotateY(${tk}deg) rotateZ(${(-tk * 0.28).toFixed(3)}deg)` : "";
-      }
-    });
-  }
-
-  function edges() {
-    const max = rack.scrollWidth - rack.clientWidth;
-    stage.classList.toggle("can-left", rack.scrollLeft > 4);
-    stage.classList.toggle("can-right", rack.scrollLeft < max - 4);
-  }
-
-  rack.addEventListener("scroll", () => {
-    const now = performance.now();
-    const dt = now - lastT;
-    const dx = rack.scrollLeft - lastLeft;
-    if (lastT && dt > 0 && dt < 120) {
-      const v = dx / dt; // px per ms
-      leanTarget = clamp(leanTarget * 0.5 + -v * 6, -10, 10);
-    }
-    lastLeft = rack.scrollLeft; lastT = now;
-    edges();
-    kick(160);
-  }, { passive: true });
-
-  function stopMotion() { gliding = false; glideV = 0; wheelTarget = null; }
-
-  // wheel: vertical wheel scrolls the shelf sideways, until it hits an end
-  rack.addEventListener("wheel", e => {
-    if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return; // trackpads swipe natively
-    const max = rack.scrollWidth - rack.clientWidth;
-    if (max <= 0) return;
-    const base = wheelTarget != null ? wheelTarget : rack.scrollLeft;
-    const step = e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? rack.clientWidth : 1);
-    const to = clamp(base + step, 0, max);
-    if (Math.abs(to - base) < 0.5) return; // at an end: let the page scroll
-    e.preventDefault();
-    gliding = false;
-    if (flat || reduce.matches) { rack.scrollLeft = to; return; }
-    wheelTarget = to;
-    kick(0);
-  }, { passive: false });
-
-  // mouse drag with inertia (touch uses native scrolling)
-  rack.addEventListener("pointerdown", e => {
-    moved = false;
-    if (e.pointerType !== "mouse" || e.button !== 0) { stopMotion(); return; }
-    stopMotion();
-    dragging = { x: e.clientX, l: rack.scrollLeft, lx: e.clientX, lt: performance.now(), v: 0, id: e.pointerId };
-  });
-  addEventListener("pointermove", e => {
-    if (!dragging) return;
-    const dx = e.clientX - dragging.x;
-    if (!moved && Math.abs(dx) > 5) {
-      moved = true;
-      rack.classList.add("is-drag");
-      try { rack.setPointerCapture(dragging.id); } catch (err) {}
-    }
-    if (!moved) return;
-    const now = performance.now();
-    const ddt = Math.max(1, now - dragging.lt);
-    dragging.v = dragging.v * 0.5 + (-(e.clientX - dragging.lx) / ddt) * 0.5;
-    dragging.lx = e.clientX; dragging.lt = now;
-    rack.scrollLeft = dragging.l - dx;
-    kick(0);
-  });
-  function endDrag() {
-    if (!dragging) return;
-    const d = dragging;
-    dragging = null;
-    rack.classList.remove("is-drag");
-    if (moved && performance.now() - d.lt < 90 && Math.abs(d.v) > 0.08 && !flat && !reduce.matches) {
-      glideV = clamp(d.v, -4, 4); gliding = true; kick(0);
-    }
-  }
-  addEventListener("pointerup", endDrag);
-  addEventListener("pointercancel", endDrag);
-
-  rack.addEventListener("click", e => {
-    if (moved) { moved = false; return; }
-    const s = e.target.closest(".sh-slot");
-    if (!s) return;
-    const i = +s.dataset.i;
-    if (i === cur) openIssue(books[i]);
-    else select(i);
-  });
-  rack.addEventListener("dragstart", e => e.preventDefault());
-
-  ticks.addEventListener("click", e => {
-    const t = e.target.closest(".sh-tick");
-    if (t) select(+t.dataset.i);
-  });
-  prev.addEventListener("click", () => select(cur - 1));
-  next.addEventListener("click", () => select(cur + 1));
-  read.addEventListener("click", () => openIssue(books[cur]));
-
-  // keyboard: arrows anywhere on the page (unless typing or the reader is open)
-  document.addEventListener("keydown", e => {
-    if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-    const R = window.TorchReader;
-    if (R && typeof R.isOpen === "function" && R.isOpen()) return;
-    if (document.querySelector("dialog[open]")) return;
-    const t = e.target;
-    const inShelf = root.contains(t);
-    if (!inShelf && t !== document.body && t !== html) return;
-    if (t.closest && t.closest("input,textarea,select,[contenteditable]")) return;
-    const onBook = t.classList && t.classList.contains("sh-slot");
-    const focus = onBook || rack.contains(t);
-    switch (e.key) {
-      case "ArrowRight": case "ArrowDown":
-        if (e.key === "ArrowDown" && !onBook) return;
-        e.preventDefault(); select(cur + 1, { focus }); break;
-      case "ArrowLeft": case "ArrowUp":
-        if (e.key === "ArrowUp" && !onBook) return;
-        e.preventDefault(); select(cur - 1, { focus }); break;
-      case "Home": if (!onBook) return; e.preventDefault(); select(0, { focus }); break;
-      case "End": if (!onBook) return; e.preventDefault(); select(N - 1, { focus }); break;
-      case "Enter": if (!onBook) return; e.preventDefault(); openIssue(books[cur]); break;
-      case " ": if (!onBook) return; e.preventDefault(); select(+t.dataset.i, { focus }); break;
-    }
-  });
-
-  /* ---------- mode switch ---------- */
-  function paintMode() {
-    b3d.setAttribute("aria-pressed", flat ? "false" : "true");
-    bFlat.setAttribute("aria-pressed", flat ? "true" : "false");
-  }
-  function setFlat(v, remember) {
-    v = !!v;
-    if (remember) { try { localStorage.setItem("torch-shelf", v ? "flat" : "3d"); } catch (e) {} }
-    if (v === flat) return;
-    flat = v;
-    root.classList.add("sh-instant");
-    html.classList.toggle("flat", flat);
-    slots.forEach((s, k) => { s.style.transform = ""; s.style.perspectiveOrigin = ""; leans[k].style.transform = ""; });
-    vxs.length = 0; tilts.length = 0;
-    lean = leanTarget = 0;
-    stopMotion();
-    paintMode();
-    if (cur >= 0) center(cur, true);
-    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("sh-instant")));
-    kick(100);
-    document.dispatchEvent(new CustomEvent("torch:shelfmode", { detail: { flat } }));
-  }
-  b3d.addEventListener("click", () => setFlat(false, true));
-  bFlat.addEventListener("click", () => setFlat(true, true));
-  paintMode();
-  reduce.addEventListener?.("change", () => {
-    let s = null; try { s = localStorage.getItem("torch-shelf"); } catch (e) {}
-    if (!s && reduce.matches) setFlat(true, false);
-  });
-
-  /* ---------- go ---------- */
-  layout();
-  let first = -1;   // start on the newest issue: the readable one with the highest number
-  books.forEach((k, i) => { if (k.ok && !k.b.old && (first < 0 || (k.b.no || 0) > (books[first].b.no || 0))) first = i; });
-  if (first < 0) first = books.findIndex(k => k.ok);
-  if (first < 0) first = 0;
-  const intro = !flat && !reduce.matches;
-  if (intro) {
-    root.classList.add("sh-intro");
-    // books rise onto the shelf first, then the newest readable one slides out
-    select(first, { instant: true, force: true });
-    slots[first].classList.add("is-wait");
-    setTimeout(() => { slots[first].classList.remove("is-wait"); kick(1200); }, 420 + Math.min(N, 14) * 45);
-    setTimeout(() => root.classList.remove("sh-intro"), 1400 + Math.min(N, 14) * 40);
-  } else {
-    select(first, { instant: true, force: true });
-  }
-  edges();
-  kick(600);
-
-  let rw = stage.clientWidth;
-  const onResize = () => {
-    if (stage.clientWidth === rw) return;
-    rw = stage.clientWidth;
-    layout();
-    center(cur, true);
-    edges();
-    kick(200);
+if (root && !issues.length) root.append(el("p", null, "No issues on the shelf yet."));
+if (root && issues.length) {
+ const N = issues.length;
+ const HEIGHTS = [455, 481, 450, 474, 458, 468, 446], WIDTHS = [50, 50, 48, 54, 46, 52, 48];   // so the row looks like real books
+ const books = issues.map((b, i) => {
+  const ok = !b.soon && b.pages > 0, no = b.old ? "" : "Nº " + b.no;
+  return {
+   b, ok, no, h: HEIGHTS[i % 7], w: WIDTHS[i % 7],
+   spine: b.old ? b.label : ok ? b.month : "Coming soon",
+   big: b.old ? (String(b.label).match(/\d{4}/) || [b.label])[0] : no,
+   title: ok ? b.title || b.month : "Coming soon",
+   meta: ok ? `${b.month}, ${b.pages} pages` : "",
+   cover: ok ? `${b.folder}/${b.thumbs === false ? "page-01" : "cover"}.${b.ext || "jpg"}` : ""
   };
-  if (window.ResizeObserver) new ResizeObserver(onResize).observe(stage);
-  else addEventListener("resize", onResize);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => kick(100));
+ });
+ // start on the newest issue
+ let cur = books.reduce((best, k, i) => (k.ok && !k.b.old && (best < 0 || k.b.no > books[best].b.no) ? i : best), -1);
+ if (cur < 0) cur = Math.max(0, books.findIndex(k => k.ok));
 
-  window.TorchShelf = {
-    get flat() { return flat; },
-    select(i) { select(i); },
-    setFlat(v) { setFlat(v, true); },
-    get current() { return cur; }
-  };
-}
+ /* ---------- markup ---------- */
+ const big = el("p", "sh-big"); big.setAttribute("aria-hidden", "true");
+ const info = el("div", "sh-info"), head = el("h2", "head"), title = el("p", "sh-title"), meta = el("p"), btns = el("div", "sh-btns");
+ head.append("All our ", el("em", null, "issues"));
+ const say = el("div"); say.setAttribute("aria-live", "polite"); say.append(title, meta); say.style.cssText = "display:grid;gap:14px";
+ const read = el("button", "pill", "Read this issue"), prev = el("button", "round"), next = el("button", "round");
+ prev.innerHTML = arrow("M11 3L5 9l6 6"); prev.setAttribute("aria-label", "Previous issue");
+ next.innerHTML = arrow("M7 3l6 6-6 6"); next.setAttribute("aria-label", "Next issue");
+ [read, prev, next].forEach(b => { b.type = "button"; });
+ btns.append(read, prev, next);
+ info.append(head, say, btns);
 
-// keep a minimal API even when the shelf could not render
-if (!window.TorchShelf) {
-  window.TorchShelf = { get flat() { return flat; }, select() {}, setFlat() {} };
+ const rack = el("div", "rack"), row = el("div", "books"), ticks = el("div", "ticks"), hint = el("p", "sh-hint");
+ rack.style.setProperty("--fit", Math.min(1, 734 / (384 + 50 * (N - 1) + 50)).toFixed(3));   // more books, smaller books
+ row.setAttribute("role", "group"); row.setAttribute("aria-label", "Issues of The Torch");
+ ticks.setAttribute("role", "group"); ticks.setAttribute("aria-label", "Jump to an issue");
+ books.forEach((k, i) => {
+  const b = k.el = el("button", "bk" + (k.ok ? " ok" : "")), lean = k.lean = el("span", "lean"), pull = el("span", "pull"), turn = el("span", "turn");
+  b.type = "button";
+  b.setAttribute("aria-label", (k.no ? k.no + ", " : "") + k.spine);
+  b.style.cssText = `--w:${k.w};--h:${k.h}`;
+  b.style.setProperty("--bg", k.ok ? k.b.spine || "#111010" : "#e6e1d7");
+  b.style.setProperty("--fg", k.ok ? k.b.spineInk || "#f2efe9" : "#4f4a43");
+  const face = el("span", "b-face"), spine = el("span", "b-spine");
+  if (k.ok) { const im = el("img"); im.src = k.cover; im.alt = ""; im.draggable = false; im.decoding = "async"; face.append(im); } else face.append("Coming soon");
+  face.append(el("span", "b-dim"));
+  spine.append(el("span", null, k.no), el("span", null, k.spine));
+  turn.append(el("span", "b-top"), el("span", "b-side"), face, spine);
+  pull.append(turn); lean.append(pull); b.append(lean); row.append(b);
+  b.addEventListener("click", () => { if (i !== cur) select(i, true); else open(); });
+  const t = k.tick = el("button", "tick" + (k.ok ? " ok" : "")); t.type = "button"; t.append(el("span")); t.setAttribute("aria-label", b.getAttribute("aria-label"));
+  t.addEventListener("click", () => select(i, true));
+  ticks.append(t);
+ });
+ rack.append(row, el("div", "board"), el("div", "board-edge"), ticks, hint);
+ root.append(big, info, rack);
+
+ const open = () => { if (books[cur].ok && window.TorchReader) window.TorchReader.open(books[cur].b, 0); };
+ read.addEventListener("click", open);
+ prev.addEventListener("click", () => select((cur - 1 + N) % N, true));
+ next.addEventListener("click", () => select((cur + 1) % N, true));
+
+ function paint() {
+  const k = books[cur], touch = matchMedia("(pointer: coarse)").matches;
+  books.forEach((q, i) => {
+   const on = i === cur;
+   q.el.classList.toggle("on", on);
+   q.el.style.zIndex = N + 2 - Math.abs(i - cur);
+   q.el.setAttribute("aria-pressed", on); q.tick.setAttribute("aria-pressed", on);
+  });
+  big.textContent = k.big; title.textContent = k.title; meta.textContent = k.meta; read.hidden = !k.ok;
+  hint.textContent = touch ? (k.ok ? "Swipe the shelf. Tap the open cover to read." : "Swipe the shelf or tap a book.")
+   : k.ok ? "Drag the shelf or pick a book. Click the open cover to read it." : "Drag the shelf or pick a book.";
+ }
+ function select(i, push) {
+  i = clamp(i, 0, N - 1);
+  if (i === cur) return;
+  if (push) { S.v += Math.sign(cur - i) * 260; }
+  cur = i; paint(); kick();
+ }
+
+ /* ---------- motion: a spring for the row, and an idle ripple; one closed book slides up now and then ---------- */
+ let d = null, moved = false, raf = 0, wide = 0;
+ const S = { x: 0, v: 0, aim: 0, tip: 0, tv: 0, last: 0, px: 0, py: 0, peek: -1, at: 0, next: 0, seen: false, now: books.map(() => [0, 0, 0, 0]) };
+ const still = () => flat || reduce.matches || html.classList.contains("reader-open");
+ function run(ms) {
+  raf = 0;
+  if (still() || !S.seen) { rest(); return; }
+  const dt = Math.min(0.033, (ms - S.last) / 1000 || 0.016), t = ms / 1000, k = wide / 690; S.last = ms;
+  S.v += ((S.aim - S.x) * 190 - S.v * 19) * dt; S.x += S.v * dt;
+  const aim = clamp(S.v * 0.014, -11, 11); S.tv += ((aim - S.tip) * 130 - S.tv * 11) * dt; S.tip += S.tv * dt;
+  const slide = Math.abs(S.x) < 0.05 ? "" : `translateX(${S.x.toFixed(2)}px)`;
+  if (slide !== S.slide) row.style.transform = S.slide = slide;
+  if (!S.next) S.next = t + 1.5;
+  if (S.peek >= 0 && t - S.at > 1.7) { S.peek = -1; S.next = t + 1.6 + Math.random() * 2.2; }
+  if (S.peek < 0 && !d && t > S.next) { S.peek = Math.random() * N | 0; S.at = t; }
+  books.forEach((b, i) => {
+   const on = i === cur, r = (t - i * 0.12) % 6.5, wave = r > 0 && r < 1 ? Math.sin(Math.PI * r) ** 2 : 0;
+   const x = i === S.peek && !on ? Math.min(1, (t - S.at) / 1.6) : 0, p = Math.sin(Math.PI * x) ** 0.8 || 0;
+   const to = on ? [-6 - 5 * Math.sin(t * 1.3), S.py * -3, 1.6 * Math.sin(t * 0.8) + S.px * 4, 0] : [-13 * wave - 34 * p, 0, 0, S.tip * 0.16];   // y, then turns
+   const q = S.now[i], f = 1 - Math.exp(-(on ? 6 : 15) * dt);
+   to.forEach((n, j) => { q[j] += (n - q[j]) * f; });
+   const css = Math.abs(q[0]) + Math.abs(q[1]) + Math.abs(q[2]) + Math.abs(q[3]) < 0.02 ? ""
+    : `translate3d(0,${(q[0] * k).toFixed(2)}px,0) rotateX(${q[1].toFixed(2)}deg) rotateY(${q[2].toFixed(2)}deg) rotateZ(${q[3].toFixed(2)}deg)`;
+   if (css !== b.css) b.lean.style.transform = b.css = css;
+  });
+  raf = requestAnimationFrame(run);
+ }
+ function rest() { row.style.transform = S.slide = ""; books.forEach(b => { b.lean.style.transform = b.css = ""; }); }
+ function kick() { if (!raf && !still() && S.seen) { S.last = performance.now(); raf = requestAnimationFrame(run); } }
+ const size = () => { wide = rack.offsetWidth; };
+ new ResizeObserver(size).observe(rack);
+ new IntersectionObserver(es => { S.seen = es[es.length - 1].isIntersecting; kick(); }).observe(rack);
+ new MutationObserver(kick).observe(html, { attributes: true, attributeFilter: ["class"] });   // back from the reader
+ reduce.addEventListener("change", kick);
+
+ /* ---------- pointer, wheel, keys ---------- */
+ rack.addEventListener("pointermove", e => {
+  if (e.pointerType !== "touch" && !d) { const r = rack.getBoundingClientRect(); S.px = clamp(((e.clientX - r.left) / r.width - 0.5) * 2, -1, 1); S.py = clamp(((e.clientY - r.top) / r.height - 0.5) * 2, -1, 1); }
+  if (!d || e.pointerId !== d.id) return;
+  const dx = e.clientX - d.x;
+  if (!moved) { if (Math.abs(dx) < 6) return; moved = true; rack.classList.add("drag"); try { rack.setPointerCapture(d.id); } catch (err) {} }
+  const dt = Math.max(1, e.timeStamp - d.lt); d.v = d.v * 0.6 + (e.clientX - d.lx) / dt * 0.4; d.lx = e.clientX; d.lt = e.timeStamp;
+  const step = Math.max(58, wide / N * 0.7), to = clamp(Math.round(d.cur - dx / step), 0, N - 1);
+  select(to);
+  S.aim = clamp((dx + (to - d.cur) * step) * 0.7, -46, 46); kick();
+ });
+ rack.addEventListener("pointerleave", () => { S.px = S.py = 0; });
+ rack.addEventListener("pointerdown", e => { if (e.button || !e.isPrimary) return; moved = false; d = { id: e.pointerId, x: e.clientX, cur, lx: e.clientX, lt: e.timeStamp, v: 0 }; });
+ const up = e => {
+  if (!d || e.pointerId !== d.id) return;
+  if (moved && e.type === "pointerup" && e.timeStamp - d.lt < 90 && Math.abs(d.v) > 0.7) select(cur - Math.sign(d.v));
+  d = null; S.aim = 0; rack.classList.remove("drag");
+  if (moved) { setTimeout(() => { moved = false; }, 0); kick(); }
+ };
+ rack.addEventListener("pointerup", up);
+ rack.addEventListener("pointercancel", up);
+ rack.addEventListener("click", e => { if (moved) { e.preventDefault(); e.stopPropagation(); } }, true);
+ rack.addEventListener("dragstart", e => e.preventDefault());
+ let wheel = 0, wheelAt = 0;
+ rack.addEventListener("wheel", e => {
+  if (e.ctrlKey || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+  e.preventDefault();
+  if (e.timeStamp - wheelAt > 250) wheel = 0;
+  wheelAt = e.timeStamp; wheel += e.deltaX * (e.deltaMode === 1 ? 32 : 1);
+  if (Math.abs(wheel) > 70) { const s = Math.sign(wheel); wheel = 0; select(cur + s, true); }
+ }, { passive: false });
+ // arrow keys work on the shelf, and anywhere on the page while the shelf is in view
+ document.addEventListener("keydown", e => {
+  if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || document.querySelector("dialog[open]")) return;
+  const inside = root.contains(e.target);
+  if (!inside && !(S.seen && (e.target === document.body || e.target === html))) return;
+  const to = { ArrowRight: cur + 1, ArrowLeft: cur - 1, ...(inside && { Home: 0, End: N - 1 }) }[e.key];
+  if (to === undefined) return;
+  e.preventDefault();
+  const onBook = row.contains(e.target);
+  select(to, true);
+  if (onBook) books[cur].el.focus({ preventScroll: true });
+ });
+
+ paint();
+ window.TorchShelf = {
+  get flat() { return flat; },
+  select: i => select(i, true),
+  setFlat(v) {
+   flat = !!v; html.classList.toggle("flat", flat);
+   try { localStorage.setItem("torch-shelf", flat ? "flat" : "3d"); } catch (e) {}
+   if (flat) rest(); else kick();
+  }
+ };
 }
 }

@@ -63,7 +63,7 @@ Keep every quote mark, comma and bracket. If one is missing, the shelf comes up 
 
 ## Change the words on the main page
 
-Open [index.html](index.html) and edit it the same way as an issue page. The "About us" and "Write for us" text is near the bottom.
+Open [index.html](index.html) and edit it the same way as an issue page. The introduction is near the top and the "Write for us" text is near the bottom.
 
 ## If something breaks
 

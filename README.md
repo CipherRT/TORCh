@@ -14,6 +14,8 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000. Opening `index.html` straight from the folder won't work fully, because the reader loads pages over HTTP.
 
+To see how fast the page runs on a device, add `#fps` to the address. A small counter shows frames per second.
+
 ## What's where
 
 | Path | What it is |
@@ -24,7 +26,10 @@ Then open http://localhost:8000. Opening `index.html` straight from the folder w
 | `js/shelf.js`, `css/shelf.css` | The bookshelf |
 | `js/reader.js`, `css/reader.css` | The flip-book reader |
 | `js/page-extras.js` | The playable puzzles on an issue's puzzle page |
-| `js/games.js`, `js/games-data.js` | The Puzzles section and its puzzles |
+| `js/games.js`, `js/games-data.js`, `css/games.css` | The Puzzles section and its puzzles |
+| `js/ink.js` | The red flame, book and pencil that move with the cursor (WebGL) |
+| `js/page.js`, `css/base.css` | The rest of the page: colours, type, the Inside list, dark mode |
+| `fonts/` | The numerals in the big "Nº 1" (part of Playfair Display, OFL, see `fonts/torch-numerals.LICENSE.txt`) |
 | `js/page-flip.browser.js` | The StPageFlip 2.0.7 library, not to be edited (MIT, see `js/page-flip.LICENSE.txt`) |
 
 ## Add an issue

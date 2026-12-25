@@ -13,7 +13,7 @@ html.reader-open, html:has(#reader[open]) { overflow: hidden; }
 #reader.rd-dialog::backdrop { background: #1a1714; }
 
 .rd {
- --rd-fire: var(--fire, #ee5a1b);
+ --rd-fire: var(--fire, #d42a08);
  --rd-ui: var(--ui, Inter, system-ui, -apple-system, "Segoe UI", sans-serif);
  --rd-serif: var(--serif, "Playfair Display", Georgia, serif);
  --rd-muted: #a69e93;
@@ -217,10 +217,10 @@ html.reader-open, html:has(#reader[open]) { overflow: hidden; }
 .rd-zlevel { min-width: 3.6em; text-align: center; font-variant-numeric: tabular-nums; color: #ddd7cd; }
 .rd-done {
  min-height: 44px; padding: 0 20px; margin-left: 4px;
- border: 0; border-radius: 999px; background: var(--rd-fire); color: #1a1714 !important;
+ border: 0; border-radius: 999px; background: var(--rd-fire); color: #fff !important;
  font-weight: 600 !important; cursor: pointer;
 }
-.rd-done:hover { background: #ff6a2a; }
+.rd-done:hover { background: #b52305; }
 
 /* ---------- thumbnail strip ---------- */
 .rd-strip {

@@ -1,249 +1,47 @@
-/* The Torch · Fun & games section (crossword, sudoku, Torch word). Tokens from base.css. */
-.games{
- --g-cell:light-dark(#ffffff,#1c1a18);
- --g-cw:light-dark(#ffffff,#2c2926);
- --g-cwline:light-dark(#111010,#080707);
- --g-grid:light-dark(#111010,#8b857c);
- --g-thin:light-dark(#cfcac2,#3b3733);
- --g-blk:light-dark(#111010,#080707);
- --g-word:light-dark(#fde4d6,#3d2518);
- --g-zone:light-dark(#f3f0ea,#24221f);
- --g-same:light-dark(#f9cdb4,#5a2f19);
- --g-entry:light-dark(#b23f0c,#ff9a66);
- --g-present:light-dark(#2864c4,#3f7fe0);
- --g-absent:light-dark(#77726b,#2f2c29);
- --g-key:light-dark(#e7e3dc,#5a554e);
- --g-key-h:light-dark(#d8d3ca,#6a645c);
- --g-bad:light-dark(#c42318,#ff7b6b);
- padding-block:clamp(48px,7vw,96px) clamp(52px,7vw,96px);
- border-bottom:1px solid var(--line);
- scroll-margin-top:0;
-}
-.games:empty{display:none}
-
-/* ── head ── */
-.gm-head{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(18px,4vw,64px);align-items:end}
-.gm-kick{display:flex;align-items:center;gap:10px;margin:0 0 14px;font:600 12.5px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
-.gm-kick::before{content:"";width:22px;height:2px;background:var(--fire)}
-.games h2{font:800 clamp(38px,5.6vw,72px)/.95 var(--serif);letter-spacing:-.022em;margin:0}
-.games h2 em{font-style:italic;font-weight:600}
-.gm-lede p{margin:0;font-size:clamp(17px,1.5vw,19.5px);line-height:1.5}
-.gm-lede .gm-note{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font:400 14.5px/1.5 var(--ui);color:var(--soft);display:flex;gap:10px;align-items:baseline}
-
-/* ── tabs ── */
-.gm-body{margin-top:clamp(28px,4vw,44px)}
-.gm-tabs{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
-.gm-tab{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 20px;border:0;border-radius:999px;background:none;color:var(--soft);font:600 15px/1 var(--ui);white-space:nowrap;transition:background .15s,color .15s}
-.gm-tab svg{width:20px;height:20px;flex:none}
-.gm-tab[aria-selected=true]{background:var(--ink);color:var(--bg)}
-.gm-tab:focus-visible{outline-offset:2px}
-.gm-panel{margin-top:clamp(22px,3vw,34px);padding-top:clamp(20px,2.6vw,28px);border-top:2px solid var(--ink);position:relative}
-.gm-panel::before{content:"";position:absolute;left:0;right:0;top:3px;border-top:1px solid var(--ink)}
-.gm-ph h3{font:600 italic clamp(22px,2.2vw,28px)/1.15 var(--serif);margin:0 0 18px}
-
-/* ── shared controls ── */
-.gm-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.gm-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:none;color:var(--ink);font:600 14.5px/1 var(--ui);transition:background .15s,color .15s,border-color .15s}
-.gm-btn svg{width:18px;height:18px}
-.gm-btn.ghost{border-color:var(--line);color:var(--soft)}
-.gm-btn.solid{background:var(--ink);color:var(--bg)}
-.gm-btn[data-ask]{border-color:var(--fire);color:var(--fire);background:none}
-.gm-tip{margin:14px 0 0;font:400 13.5px/1.5 var(--ui);color:var(--soft)}
-.gm-done{display:none;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;margin-top:16px;padding:14px 16px;border-left:3px solid var(--fire);background:var(--g-zone)}
-.gm-done.show{display:grid}
-.gm-done svg{width:16px;height:27px}
-.gm-done div{grid-column:-2}
-.gm-done b{display:block;font:600 16px/1.3 var(--ui)}
-.gm-done span{display:block;font:400 14px/1.45 var(--ui);color:var(--soft);margin-top:2px}
-.gm-done.good b{font:800 21px/1.15 var(--serif)}
-
-/* ════ crossword ════ */
-.cw{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:clamp(24px,4.5vw,72px);align-items:start}
-.cw-main{min-width:0}
-.cw-bar{position:sticky;top:8px;z-index:3;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;min-height:62px;margin-bottom:10px;background:var(--ink);color:var(--bg);border-radius:6px}
-.cw-step{width:44px;height:100%;min-height:44px;display:grid;place-items:center;border:0;background:none;color:inherit;border-radius:6px}
-.cw-step svg{width:18px;height:18px}
-.cw-bar-t{padding:8px 4px;display:flex;align-items:baseline;gap:10px;min-height:44px}
-.cw-bar-t b{flex:none;font:600 15px/1.35 var(--ui);color:var(--fire)}
-.cw-bar-t span{font:400 16.5px/1.35 var(--body)}
-.cw-board{position:relative;container-type:inline-size;width:100%}
-.cw-grid{display:grid;grid-template-columns:repeat(var(--cols,9),minmax(0,1fr));gap:1px;background:var(--g-cwline);border:2px solid var(--g-cwline);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.cw-cell{position:relative;aspect-ratio:1;display:grid;place-items:center;background:var(--g-cw);cursor:pointer;color:var(--ink)}
-.cw-cell.blk{background:var(--g-blk);cursor:default}
-.cw-cell .n{position:absolute;top:2px;left:3px;font:600 9px/1 var(--ui);font-size:clamp(8.5px,2.4cqw,12px);color:var(--soft)}
-.cw-cell .l{font:600 20px/1 var(--ui);font-size:clamp(16px,5.4cqw,27px);padding-top:9%;text-transform:uppercase}
-.cw-cell.on{background:var(--g-word)}
-.cw-cell.cur{background:var(--fire);color:#111}
-.cw-cell.cur .n{color:#111}
-.cw-cell.rev::before{content:"";position:absolute;top:0;right:0;border:6px solid transparent;border-top-color:var(--fire);border-right-color:var(--fire)}
-.cw-cell.cur.rev::before{border-top-color:#111;border-right-color:#111}
-.cw-cell.bad .l{color:var(--g-bad)}
-.cw-cell.bad::after,.sd-cell.bad::after{content:"";position:absolute;inset:16%;pointer-events:none;background:linear-gradient(to top right,transparent calc(50% - 1px),var(--g-bad) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px))}
-.cw-cell.cur.bad .l{color:#111}
-.cw.typing .cw-grid{outline:2px solid var(--fire);outline-offset:2px}
-.cw.solved .cw-cell:not(.blk){background:var(--g-cw);color:var(--ink)}
-.cw-input{position:absolute;left:0;top:0;width:40px;height:40px;margin:0;padding:0;border:0;opacity:0;pointer-events:none;font-size:16px;background:transparent;color:transparent;caret-color:transparent;z-index:-1}
-
-.cw-clues{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:12px clamp(20px,3vw,40px)}
-.cw-list h3{margin:0;padding-bottom:8px;border-bottom:2px solid var(--ink);font:600 12.5px/1.2 var(--ui);letter-spacing:.12em;text-transform:uppercase}
-.cw-list ol{list-style:none;margin:0;padding:0}
-.cw-list li{border-bottom:1px solid var(--line)}
-.cw-list button{width:100%;display:grid;grid-template-columns:2.1em minmax(0,1fr);gap:8px;align-items:baseline;text-align:left;min-height:48px;padding:11px 8px 11px 6px;border:0;background:none;color:inherit;transition:background .12s}
-.cw-list .cn{font:600 14px/1.4 var(--ui);font-variant-numeric:tabular-nums}
-.cw-list .ct{font:400 16.5px/1.4 var(--body)}
-.cw-list li.x button{background:var(--g-zone)}
-.cw-list li.on button{background:var(--g-word);box-shadow:inset 3px 0 0 var(--fire)}
-.cw-list li.full:not(.on) .ct{color:var(--soft)}
-.cw-list li.full .cn::after{content:" ✓";color:var(--fire);font-weight:600}
-
-/* ════ sudoku ════ */
-.sd{display:grid;grid-template-columns:minmax(0,480px) minmax(0,330px);gap:clamp(24px,4.5vw,72px);align-items:start}
-.sd-board{container-type:inline-size;width:100%}
-.sd-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));border:2px solid var(--g-grid);background:var(--g-cell);touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.sd-row{display:contents}
-.sd-cell{position:relative;aspect-ratio:1;display:grid;place-items:center;border-right:1px solid var(--g-thin);border-bottom:1px solid var(--g-thin);cursor:pointer;color:var(--g-entry);font:400 22px/1 var(--ui);font-size:clamp(18px,6.2cqw,30px)}
-.sd-cell:last-child{border-right:0}
-.sd-row:last-child .sd-cell{border-bottom:0}
-.sd-cell.br{border-right:2px solid var(--g-grid)}
-.sd-cell.bb{border-bottom:2px solid var(--g-grid)}
-.sd-cell.given{color:var(--ink);font-weight:600}
-.sd-cell.zone{background:var(--g-zone)}
-.sd-cell.same{background:var(--g-same)}
-.sd-cell.sel{background:var(--fire);color:#111}
-.sd-cell:focus-visible{outline:3px solid var(--ink);outline-offset:-3px;border-radius:0}
-.sd-cell.bad .v{color:var(--g-bad)}
-.sd-cell.sel.bad .v{color:#111}
-.sd-cell .v{padding-top:6%}
-.sd-cell .nt{position:absolute;inset:6%;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;font:600 9px/1 var(--ui);font-size:clamp(8.5px,2.5cqw,12.5px);color:var(--soft)}
-.sd-cell.sel .nt{color:#111}
-.sd.solved .sd-cell{background:var(--g-cell)}
-.sd-pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sd-num{position:relative;min-height:60px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:var(--g-cell);color:var(--ink);font:600 25px/1 var(--ui);transition:border-color .12s,background .12s;touch-action:manipulation}
-.sd-num small{position:absolute;top:6px;right:8px;font:500 11px/1 var(--ui);color:var(--soft)}
-.sd-num:active{background:var(--g-zone)}
-.sd-num.used{opacity:.38}
-.noting .sd-num{border-style:dashed;border-color:var(--soft)}
-.noting .sd-num span{font-size:17px;color:var(--soft)}
-.sd-tool{min-height:60px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid var(--line);border-radius:10px;background:var(--g-zone);color:var(--ink);font:600 14px/1 var(--ui);touch-action:manipulation}
-.sd-tool svg{width:20px;height:20px;flex:none}
-.sd-tool[aria-pressed]{grid-column:span 2}
-.sd-tool .sd-sw{font-style:normal;font:600 11px/1 var(--ui);padding:4px 7px;border-radius:999px;background:var(--line);color:var(--soft)}
-.sd-tool[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.sd-tool[aria-pressed=true] .sd-sw{background:var(--fire);color:#111}
-
-/* ════ torch word ════ */
-.wd{display:grid;grid-template-columns:minmax(0,500px) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:start}
-.wd-play{display:flex;flex-direction:column;align-items:center;min-width:0}
-.wd-head{width:100%;max-width:340px;margin-bottom:10px}
-.wd-label{margin:0;font:400 13.5px/1.3 var(--ui);color:var(--soft);text-align:center}
-.wd-label b{color:var(--ink);font-weight:600}
-.wd-boardwrap{position:relative;width:min(100%,340px)}
-.wd-board{display:grid;gap:6px}
-.wd-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-.wd-tile{position:relative;aspect-ratio:1;display:grid;place-items:center;border:2px solid var(--g-thin);background:var(--g-cell);color:var(--ink);font:600 28px/1 var(--ui);font-size:clamp(24px,7.4vw,32px);text-transform:uppercase}
-.wd-tile span{padding-top:4%}
-.wd-tile.filled{border-color:var(--g-grid)}
-.wd-tile.c{background:var(--fire);border-color:var(--fire);color:#fff}
-.wd-tile.p{background:var(--g-present);border-color:var(--g-present);color:#fff}
-.wd-tile.a{background:var(--g-absent);border-color:var(--g-absent);color:#fff}
-/* shape marks so colour is never the only signal: square = right spot, ring = in the word */
-.wd-tile.c::after,.wd-tile.p::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px}
-.wd-tile.c::after{background:#fff}
-.wd-tile.p::after{border:1.6px solid #fff;border-radius:50%}
-.wd-toast{position:absolute;left:50%;top:10px;z-index:4;transform:translate(-50%,-4px);max-width:94%;padding:11px 16px;border-radius:6px;background:var(--ink);color:var(--bg);font:600 15px/1.3 var(--ui);text-align:center;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;white-space:nowrap}
-.wd-toast.show{opacity:1;transform:translate(-50%,0)}
-.wd-kb{width:100%;max-width:500px;margin-top:18px;display:grid;gap:7px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.wd-kr{display:flex;gap:5px;justify-content:center}
-.wd-kr:nth-child(2)::before,.wd-kr:nth-child(2)::after{content:"";flex:.5 1 0}
-.wd-key{flex:1 1 0;min-width:0;max-width:46px;height:56px;padding:0;border:0;border-radius:6px;background:var(--g-key);color:var(--ink);font:600 15.5px/1 var(--ui);display:grid;place-items:center;-webkit-tap-highlight-color:transparent;transition:background .12s}
-.wd-key.wide{flex:1.55 1 0;max-width:74px;font-size:12.5px}
-.wd-key svg{width:22px;height:22px}
-.wd-key.c{background:var(--fire);color:#fff}
-.wd-key.p{background:var(--g-present);color:#fff}
-.wd-key.a{background:var(--g-absent);color:light-dark(#fff,#8f897f)}
-.wd.over .wd-kb{display:none}
-.wd-result{display:none;width:min(100%,340px);margin-top:16px;padding-top:14px;border-top:2px solid var(--ink);text-align:center}
-.wd-result.show{display:block}
-.wd-r-h{margin:0;font:800 30px/1.05 var(--serif);letter-spacing:-.01em}
-.wd-r-p{margin:8px 0 0;font:400 16.5px/1.45 var(--body)}
-.wd-r-p b{font:600 15px/1 var(--ui);letter-spacing:.08em;color:var(--fire)}
-.wd-result .gm-actions{justify-content:center}
-.wd-copy{display:block;width:100%;margin-top:12px;padding:10px;font:400 16px/1.35 var(--ui);border:1px solid var(--line);border-radius:6px;background:var(--g-cell);color:var(--ink);resize:none}
-.wd-side{max-width:420px}
-.wd-how h3{font:600 italic 21px/1.2 var(--serif);margin:0 0 8px}
-.wd-how p{margin:0;font-size:16.5px;line-height:1.5}
-.wd-how p.gm-tip{font:400 13.5px/1.5 var(--ui);margin-top:18px}
-.wd-legend{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
-.wd-legend li{display:flex;align-items:center;gap:12px;font:400 14.5px/1.3 var(--ui)}
-.wd-tile.mini{flex:none;width:38px;font-size:19px;border-width:2px}
-.wd-tile.mini::after{top:3px;right:3px;width:6px;height:6px}
-
-/* ── hover (real pointers only, so taps on phones do not leave buttons stuck dark) ── */
+/* The Torch · the red "Play" section (js/games.js). Tints are the red mixed with white: --t is how white. */
+.puzzles{padding-block:44px 48px;background:var(--ink);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px 48px}
+.pl-head{flex:1 1 280px;min-width:0;max-width:480px;display:flex;flex-direction:column;align-items:flex-start;gap:22px}
+.pl-head h2{margin:0 0 .07em -.03em;font-size:clamp(92px,14vw,210px);line-height:.95}
+.pl-tabs,.pl-acts{display:flex;flex-wrap:wrap;gap:8px}
+.pl-tabs button,.pl-acts button{min-height:46px;padding:0 20px;border:1px solid #fff;border-radius:99px;background:none;font-size:16px;font-weight:600}
+.pl-acts button{min-height:44px;padding:0 16px;font-size:15px}
+.pl-tabs button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.pl-game{flex:0 1 auto;min-width:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px 28px}
+.pl-game:focus{outline:none}
+.pl-board{flex:none;display:grid;grid-template-columns:repeat(var(--n),var(--c));grid-auto-rows:var(--c);gap:var(--g);--c:min(38px,calc((100vw - 48px)/var(--n)));--g:2px}
+.pl-c{--t:100%;position:relative;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,#fff var(--t),var(--ink));color:var(--ink);font:600 22px/1 var(--serif);font-feature-settings:"lnum";cursor:pointer;user-select:none;-webkit-user-select:none}
+.pl-c.off{background:none;cursor:default}
+.pl-c.bad{text-decoration:line-through}
+.pl-c.at{background:var(--ink)!important;color:#fff;box-shadow:inset 0 0 0 3px #fff}
+.pl-c small{position:absolute;left:3px;top:2px;font:600 9px/1 var(--ui)}
+.is-cross .pl-c{padding-top:4px}
+.is-cross .near{--t:82%}
+.is-sudoku .pl-board{--g:1px}
+.is-sudoku .pl-c{font-style:italic}
+.is-sudoku .given{font:600 18px/1 var(--ui)}
+.is-sudoku .near{--t:87%}
+.is-sudoku .same{--t:70%}
+.is-sudoku .br{border-right:3px solid var(--ink)}
+.is-sudoku .bb{border-bottom:3px solid var(--ink)}
+.is-word .pl-board{--c:min(50px,15vw);--g:6px}
+.is-word .pl-c{background:none;color:#fff;border:1px solid color-mix(in srgb,#fff 69%,var(--ink));font-weight:800;font-size:27px;cursor:default}
+.is-word .has{border:2px solid #fff}
+.is-word .m0{border:1px solid color-mix(in srgb,#fff 42%,var(--ink));color:color-mix(in srgb,#fff 69%,var(--ink))}
+.is-word .m1{border:3px solid #fff;border-radius:99px}
+.is-word .m2{background:#fff;color:var(--ink);border:0}
+.pl-side{width:340px;max-width:100%;display:flex;flex-direction:column;gap:14px}
+.pl-note{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:10px;line-height:1.35;font-weight:500}
+.pl-note span{flex:none;display:flex;gap:6px}
+.pl-note button{width:44px;height:44px;padding:0;border:1px solid #fff;border-radius:99px;background:none;display:grid;place-items:center}
+.pl-keys{display:flex;flex-direction:column;gap:5px}
+.pl-keys div{display:flex;gap:4px;justify-content:center}
+.pl-keys button{flex:1 1 0;min-width:0;height:44px;padding:0;border:0;border-radius:5px;background:#fff;color:var(--ink);font-size:16px;font-weight:600}
+.pl-keys .big{flex-grow:1.6;font-size:14px}
+.pl-keys .m0{background:none;color:color-mix(in srgb,#fff 60%,var(--ink));box-shadow:inset 0 0 0 1px color-mix(in srgb,#fff 42%,var(--ink))}
+.pl-keys .m1{border-radius:99px;background:none;color:#fff;box-shadow:inset 0 0 0 3px #fff}
+.pl-keys .m2{box-shadow:inset 0 0 0 3px var(--ink),0 0 0 2px #fff}
 @media(hover:hover){
- .gm-tab:hover{color:var(--ink)}
- .gm-btn:not([data-ask]):hover{background:var(--ink);color:var(--bg)}
- .gm-btn.ghost:hover{border-color:var(--ink);background:none;color:var(--ink)}
- .gm-btn.solid:hover{background:var(--fire);border-color:var(--fire);color:#fff}
- .cw-step:hover{color:var(--fire)}
- .cw-list button:hover{background:var(--g-zone)}
- .sd-num:hover{border-color:var(--ink)}
- .sd-tool:hover{border-color:var(--ink)}
- .wd-key:not(.c):not(.p):not(.a):hover{background:var(--g-key-h)}
+ .pl-keys button:not([class^=m]):hover{background:color-mix(in srgb,#fff 87%,var(--ink))}
+ .pl-tabs button:hover,.pl-acts button:hover{text-decoration:underline;text-underline-offset:5px}
 }
-
-/* ── motion ── */
-@keyframes gm-flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
-@keyframes gm-pop{0%{transform:scale(1)}45%{transform:scale(1.09)}100%{transform:scale(1)}}
-@keyframes gm-shake{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
-.wd-tile.flip{animation:gm-flip .46s ease-in-out both}
-.wd-tile.pop{animation:gm-pop .16s ease-out both}
-.wd-row.shake{animation:gm-shake .38s ease-in-out}
-@media(prefers-reduced-motion:reduce){
- .wd-tile.flip,.wd-tile.pop,.wd-row.shake{animation:none}
- .wd-toast{transition:none}
-}
-
-/* ── nav link: on phones base.css keeps only Archive + Write for us. There, Puzzles takes Archive's place
-      (the shelf sits right under the header anyway); under 381px only Write for us fits, as before. ── */
-@media(max-width:640px){
- .top nav ul li.nav-puz.nav-puz{display:list-item}
- .top nav ul li:nth-child(2):not(.nav-puz){display:none}
-}
-@media(max-width:380px){.top nav ul li.nav-puz.nav-puz{display:none}}
-
-/* ── responsive ── */
-@media(max-width:900px){
- .gm-head{grid-template-columns:minmax(0,1fr);align-items:start}
- .cw,.sd,.wd{grid-template-columns:minmax(0,1fr)}
- .cw-main,.sd-board{max-width:480px;width:100%;justify-self:center}
- .cw-clues{max-width:640px}
- .sd-side{max-width:480px;width:100%;justify-self:center}
- .sd-pad{grid-template-columns:repeat(6,minmax(0,1fr))}
- .sd-tool:not([aria-pressed]){grid-column:6;grid-row:1}
- .sd-tool[aria-pressed]{grid-column:5/7;grid-row:2}
- .sd-num,.sd-tool{min-height:54px}
- .sd-tool:not([aria-pressed]) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
- .wd-side{justify-self:center;width:min(100%,480px)}
-}
-@media(max-width:640px){
- .gm-tabs{display:grid;width:100%}
- .gm-tab{padding:0 8px;gap:7px;font-size:14px}
- .gm-tab svg{width:17px;height:17px}
-}
-@media(max-width:400px){
- .sd-tool[aria-pressed] svg{display:none}
-}
-@media(max-width:380px){
- .gm-tab svg{display:none}
- .wd-key{height:52px;font-size:14.5px}
- .wd-kr{gap:4px}
-}
-@media(forced-colors:active){
- .cw-cell.cur,.sd-cell.sel{outline:3px solid Highlight;outline-offset:-3px}
- .wd-tile.c,.wd-tile.p{border-style:double}
-}
-
-/* "Play the puzzles" link in the inside-this-issue band (page.js) */
-.inside a.soon{text-decoration:none;color:inherit}
-.inside a.soon b{text-decoration:underline;text-decoration-color:var(--fire);text-decoration-thickness:1px;text-underline-offset:.22em}
-.inside a.soon:hover b{color:var(--fire)}
+@media(max-width:760px){.pl-tabs button{padding:0 15px;font-size:15px}}
