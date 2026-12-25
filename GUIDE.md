@@ -67,7 +67,7 @@ Open [index.html](index.html) and edit it the same way as an issue page. The "20
 
 ## The Christmas look
 
-It comes on by itself from 1 December to 7 January. The dates are near the top of [index.html](index.html), in the line that says `christmas`. To switch it off, delete that whole line, from `<script>` to `</script>`.
+It comes on by itself from 1 December to 7 January. The dates are near the top of [index.html](index.html), in the small script that starts with "Christmas look". To switch it off, delete that script, from `<script>` to `</script>`.
 
 ## If something breaks
 

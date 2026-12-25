@@ -1,58 +1,61 @@
-// Checks js/games-data.js: crossword words/crossings/clues, sudoku uniqueness, word lists.
+// Checks js/games-data.js and js/words.js: crossword shapes, words and clues, sudoku answers and that each has only one, word lists.
 // Run from the site folder:  node docs/check-games.mjs
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-const src = readFileSync(new URL("../js/games-data.js", import.meta.url), "utf8");
-const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(src, ctx);
-const G = ctx.window.TORCH_GAMES;
-let fail = 0; const bad = (m) => { fail++; console.log("FAIL", m); };
-const allowed = new Set(G.allowed.trim().split(/\s+/).map(w => w.toUpperCase()));
-for (const [id, set] of Object.entries(G.sets)) {
-  console.log("set", id);
-  // crossword
-  const cw = set.crossword; if (cw) {
-    const g = cw.grid, R = g.length, C = g[0].length;
-    if (!g.every(r => r.length === C && /^[A-Z#]+$/.test(r))) bad("grid rows");
-    const runs = { across: [], down: [] }; let n = 0;
-    const W = (r, c) => r >= 0 && c >= 0 && r < R && c < C && g[r][c] !== "#";
-    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
-      if (!W(r, c)) continue;
-      const a = !W(r, c - 1) && W(r, c + 1), d = !W(r - 1, c) && W(r + 1, c);
-      if (a || d) n++;
-      if (a) { let s = "", k = c; while (W(r, k)) s += g[r][k++]; runs.across.push([n, s]); }
-      if (d) { let s = "", k = r; while (W(k, c)) s += g[k++][c]; runs.down.push([n, s]); }
-      if (!a && !d && !(W(r, c - 1) || W(r - 1, c))) bad(`lonely cell ${r},${c}`);
+const ctx = { window: {} }; vm.createContext(ctx);
+for (const f of ["games-data", "words"]) vm.runInContext(readFileSync(new URL(`../js/${f}.js`, import.meta.url), "utf8"), ctx);
+const D = ctx.window.TORCH_GAMES, words = new Set(ctx.window.TORCH_WORDS.toUpperCase().match(/.{5}/g));
+let fail = 0; const bad = m => { fail++; console.log("FAIL", m); };
+
+// crosswords
+const used = {};
+D.crosswords.forEach((line, i) => {
+  const g = line.split("/"), R = g.length, C = g[0].length, at = `crossword ${i + 1}`, here = new Set();
+  if (!g.every(r => r.length === C && /^[A-Z#]+$/.test(r))) return bad(at + ": rows");
+  const W = (r, c) => r >= 0 && c >= 0 && r < R && c < C && g[r][c] !== "#";
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    if (!W(r, c)) continue;
+    if (!W(r, c - 1) && !W(r, c + 1) && !W(r - 1, c) && !W(r + 1, c)) bad(`${at}: lonely square ${r + 1},${c + 1}`);
+    for (const [dr, dc] of [[0, 1], [1, 0]]) {
+      if (W(r - dr, c - dc) || !W(r + dr, c + dc)) continue;
+      let s = "", y = r, x = c; while (W(y, x)) { s += g[y][x]; y += dr; x += dc; }
+      if (!D.clues[s]) bad(`${at}: no clue for ${s}`);
+      if (here.has(s)) bad(`${at}: ${s} twice`);
+      here.add(s); used[s] = (used[s] || 0) + 1;
     }
-    for (const dir of ["across", "down"]) {
-      const want = runs[dir].map(x => x[1]).sort().join(), have = cw[dir].map(x => x.answer).sort().join();
-      if (want !== have) bad(`${dir}: grid has ${want} but clues have ${have}`);
-      console.log(" ", dir, runs[dir].map(([k, s]) => k + " " + s + " — " + (cw[dir].find(x => x.answer === s) || {}).clue).join("\n    "));
-    }
-    // every white cell belongs to at least one word
-    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (W(r, c) && !(W(r, c - 1) || W(r, c + 1) || W(r - 1, c) || W(r + 1, c))) bad("orphan " + r + "," + c);
   }
-  // sudoku
-  const sd = set.sudoku; if (sd) {
-    const p = [...sd.puzzle].map(Number), s = [...sd.solution].map(Number);
-    if (p.length !== 81 || s.length !== 81) bad("sudoku length");
-    p.forEach((v, i) => { if (v && v !== s[i]) bad("given differs from solution at " + i); });
-    const ok = (g, i, d) => { const r = i / 9 | 0, c = i % 9, br = r - r % 3, bc = c - c % 3;
-      for (let k = 0; k < 9; k++) if (g[r * 9 + k] === d || g[k * 9 + c] === d || g[(br + (k / 3 | 0)) * 9 + bc + k % 3] === d) return false; return true; };
-    for (let i = 0; i < 81; i++) { const d = s[i]; s[i] = 0; if (!ok(s, i, d)) bad("solution invalid at " + i); s[i] = d; }
-    let count = 0; const g = p.slice();
-    const solve = () => { let bi = -1, bc = null;
-      for (let i = 0; i < 81; i++) if (!g[i]) { const c = []; for (let d = 1; d <= 9; d++) if (ok(g, i, d)) c.push(d); if (!c.length) return; if (!bc || c.length < bc.length) { bi = i; bc = c; } }
-      if (bi < 0) { count++; return; }
-      for (const d of bc) { g[bi] = d; solve(); g[bi] = 0; if (count > 1) return; } };
-    solve();
-    console.log("  sudoku givens", p.filter(Boolean).length, "solutions", count);
-    if (count !== 1) bad("sudoku not unique");
-  }
-  const wd = set.word; if (wd) {
-    const a = wd.answers.trim().split(/\s+/);
-    a.forEach(w => { if (!/^[A-Z]{5}$/.test(w)) bad("answer " + w); if (!allowed.has(w)) console.log("  note: answer not in allowed list (added at run time):", w); });
-    console.log("  word answers", a.length, "allowed", allowed.size);
-  }
+  // all squares hang together
+  const cells = []; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (W(r, c)) cells.push(r * C + c);
+  const seen = new Set([cells[0]]), todo = [cells[0]];
+  while (todo.length) { const k = todo.pop(), r = k / C | 0, c = k % C; for (const [y, x] of [[r, c + 1], [r, c - 1], [r + 1, c], [r - 1, c]]) if (W(y, x) && !seen.has(y * C + x)) { seen.add(y * C + x); todo.push(y * C + x); } }
+  if (seen.size !== cells.length) bad(at + ": not in one piece");
+});
+if (new Set(D.crosswords).size !== D.crosswords.length) bad("two crosswords are the same");
+console.log("crosswords", D.crosswords.length, "| different words", Object.keys(used).length, "| clues", Object.keys(D.clues).length);
+
+// sudoku
+const units = []; for (let i = 0; i < 9; i++) units.push([...Array(9)].map((_, k) => i * 9 + k), [...Array(9)].map((_, k) => k * 9 + i), [...Array(9)].map((_, k) => (i / 3 | 0) * 27 + (i % 3) * 3 + (k / 3 | 0) * 9 + k % 3));
+const peers = [...Array(81)].map((_, c) => [...new Set(units.filter(u => u.includes(c)).flat())].filter(x => x !== c));
+const count = g => {
+  let b = -1, opts = null;
+  for (let i = 0; i < 81; i++) if (!g[i]) { const no = new Set(peers[i].map(q => g[q])), c = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(d => !no.has(d)); if (!opts || c.length < opts.length) { b = i; opts = c; } }
+  if (b < 0) return 1;
+  let n = 0; for (const d of opts) { g[b] = d; n += count(g); g[b] = 0; if (n > 1) break; } return n;
+};
+for (const [level, list] of Object.entries(D.sudoku)) {
+  list.forEach((s, i) => {
+    if (!/^[a-i1-9]{81}$/.test(s)) return bad(`${level} sudoku ${i + 1}: letters`);
+    const full = [...s].map(c => c >= "a" ? c.charCodeAt(0) - 96 : +c), given = [...s].map((c, k) => c >= "a" ? full[k] : 0);
+    if (!units.every(u => new Set(u.map(k => full[k])).size === 9)) bad(`${level} sudoku ${i + 1}: wrong answer`);
+    if (count(given) !== 1) bad(`${level} sudoku ${i + 1}: more than one answer`);
+  });
+  console.log(level, "sudoku", list.length);
 }
+
+// Torch word
+const answers = D.word.trim().split(/\s+/);
+answers.forEach(w => { if (!/^[A-Z]{5}$/.test(w)) bad("answer " + w); if (!words.has(w)) bad(w + " is not in js/words.js"); });
+if (new Set(answers).size !== answers.length) bad("an answer is there twice");
+console.log("Torch word answers", answers.length, "| accepted guesses", words.size);
 console.log(fail ? fail + " problem(s)" : "all good");
 process.exit(fail ? 1 : 0);
