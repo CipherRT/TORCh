@@ -1,0 +1,22 @@
+{
+ "name": "The Torch",
+ "short_name": "The Torch",
+ "description": "The student newspaper of Orkhon KhaSu International School",
+ "start_url": "./",
+ "scope": "./",
+ "display": "browser",
+ "background_color": "#ffffff",
+ "theme_color": "#c22d17",
+ "icons": [
+  {
+   "src": "img/icon/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "img/icon/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  }
+ ]
+}

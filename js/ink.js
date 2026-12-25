@@ -103,6 +103,18 @@ function painter(cv) {
  };
 }
 
+/* ---------- a headline drawn on a canvas, letter by letter where the browser put each one ---------- */
+function letters(g, el, at) {
+ const range = document.createRange(), walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+ nodes.forEach(n => {
+  if (!n.data.trim()) return;
+  const probe = document.createElement("span"); probe.style.cssText = "display:inline-block;width:0;height:0;margin:0"; n.parentNode.insertBefore(probe, n);
+  const base = probe.getBoundingClientRect().bottom - at.top; probe.remove();
+  const cs = getComputedStyle(n.parentNode); g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  [...n.data].forEach((ch, i) => { if (!ch.trim()) return; range.setStart(n, i); range.setEnd(n, i + 1); g.fillText(ch, range.getBoundingClientRect().left - at.left, base); });
+ });
+}
+
 /* ---------- one figure ---------- */
 function figure(box) {
  const cv = document.createElement("canvas"), gl = painter(cv);
@@ -127,21 +139,11 @@ function figure(box) {
    floor = (H - geo.oy) / z - 6; ptr = last = null;
    gl.size(W, H, t); f.words(); f.theme();
   },
-  // the headline, letter by letter where the browser put each one
   words() {
    if (!geo) return;
    const c = document.createElement("canvas"); c.width = cv.width; c.height = cv.height;
-   const g = c.getContext("2d"), at = cv.getBoundingClientRect(), range = document.createRange(); g.scale(geo.k, geo.k);
-   words.forEach(el => {
-    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
-    nodes.forEach(n => {
-     if (!n.data.trim()) return;
-     const probe = document.createElement("span"); probe.style.cssText = "display:inline-block;width:0;height:0;margin:0"; n.parentNode.insertBefore(probe, n);
-     const base = probe.getBoundingClientRect().bottom - at.top; probe.remove();
-     const cs = getComputedStyle(n.parentNode); g.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
-     [...n.data].forEach((ch, i) => { if (!ch.trim()) return; range.setStart(n, i); range.setEnd(n, i + 1); g.fillText(ch, range.getBoundingClientRect().left - at.left, base); });
-    });
-   });
+   const g = c.getContext("2d"), at = cv.getBoundingClientRect(); g.scale(geo.k, geo.k);
+   words.forEach(el => letters(g, el, at));
    gl.text(c);
   },
   theme() { const cs = getComputedStyle(spot); gl.colours(rgb(cs.color), rgb(cs.backgroundColor)); },
@@ -151,6 +153,15 @@ function figure(box) {
    if (e.type === "pointerdown") puff = { ...ptr };
   },
   leave() { ptr = last = null; },
+  // something cold hit the fire (js/snow.js): the flame jumps. x and y are in the section's own pixels
+  flare(x, y, n) { if (geo && !calm.matches) { f.busy = then; const p = Math.min(420, 90 + n * 3); fl.splat((x - geo.ox) / geo.z - EDGE, (y - geo.oy) / geo.z - EDGE, 30, dx => [dx * p / 60, -p]); } },
+  // the loose fire bits, in the section's own pixels; where touch() says one is in snow it slows down and burns out sooner
+  embers(touch) {
+   if (geo && loose) for (let i = 0; i < N; i++) if (mode[i] === 1) {
+    const j = i * 6, left = 1 - ball[j + 4] / ball[j + 5];
+    if (touch(geo.ox + ball[j] * geo.z, geo.oy + ball[j + 1] * geo.z, (6.5 + (i % 7) * 1.3) * geo.z * 0.6 * Math.min(1, left * 3.2))) { ball[j + 2] *= 0.8; ball[j + 3] *= 0.72; ball[j + 4] += 0.012; }
+   }
+  },
   frame(t) {
    if (!geo) return;
    let dt = Math.min(0.06, Math.max(0.001, t - then)); then = t;
@@ -236,7 +247,8 @@ function figure(box) {
 }
 
 /* ---------- run only what is on screen ---------- */
-const figs = layers.map(figure).filter(Boolean);
+const figs = layers.map(figure).filter(Boolean), fire = figs.find(f => f.box.dataset.ink === "torch");
+window.TorchInk = { letters, flare: fire && fire.flare, embers: fire && fire.embers };
 if (figs.length) {
  let raf = 0, n = 0, prev = 0, slow = 0;
  const asleep = () => html.classList.contains("reader-open") || !figs.some(f => f.on);

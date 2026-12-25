@@ -1,0 +1,80 @@
+/* The Torch · Christmas look. Everything here needs <html data-season="christmas">, which index.html sets by date. */
+.xmas{display:none}
+[data-season=christmas] .xmas{display:block}
+[data-season=christmas] .hero,[data-season=christmas] .write{--bg:#2b4b49;--text:#f3e2b6;background:var(--bg);color:var(--text)}   /* the teal night of an old printed postcard */
+[data-season=christmas] .hero{padding-top:22px}
+[data-season=christmas] .inside{--band:#211612;--band-text:#f3e2b6;--band-line:#6d5443}
+[data-season=christmas] .issues{border-top:0}
+:root[data-season=christmas]{--ink:#b5281c}   /* the faded red, everywhere */
+[data-season=christmas] .puzzles{background-image:url(../img/christmas/grain.webp);background-size:200px}
+.snow{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;pointer-events:none}
+.snowy{cursor:grab}
+.holding,.holding *{cursor:grabbing}
+[data-season=christmas] .hero-t{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lede .xmas{font-size:15px;font-weight:400}
+.xmas-more{min-height:44px;margin-top:-4px;padding:0 18px;border:1px solid;border-radius:99px;background:none;color:inherit;font-size:15px;font-weight:600}
+@media(hover:hover){.xmas-more:hover{background:var(--text);color:var(--bg)}}
+
+/* issues that aren't out yet are wrapped up with a red ribbon */
+[data-season=christmas] .bk:not(.ok) .b-spine::after{content:"";position:absolute;left:0;right:0;bottom:22%;height:calc(20*var(--u));background:linear-gradient(90deg,rgba(0,0,0,.25),transparent 25% 65%,rgba(0,0,0,.25)),var(--ink)}
+[data-season=christmas] .bk:not(.ok) .b-face{background:linear-gradient(var(--ink),var(--ink)) 16% 0/calc(20*var(--u)) 100% no-repeat,linear-gradient(var(--ink),var(--ink)) 0 calc(78% + 2*var(--u))/100% calc(20*var(--u)) no-repeat,#efebe2}
+
+.snowman{position:absolute;z-index:1;translate:-50% -50%;pointer-events:none;animation:dress .45s cubic-bezier(.2,1.5,.4,1)}
+.wear{position:relative;width:100%;height:100%}
+.wear>div{position:absolute;translate:-50% -50%}
+.wear img{display:block;width:100%;height:auto}
+.wear .round{aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 36% 30%,rgba(74,92,84,0) 45%,rgba(74,92,84,.5))}
+.snowman.heavy .wear{animation:heavy .42s ease-in both}
+@keyframes heavy{25%{transform:rotate(3deg)}50%{transform:rotate(-5deg)}75%{transform:rotate(6deg) translateY(2%)}100%{transform:rotate(-7deg) translateY(4%)}}
+@keyframes dress{from{opacity:0;transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.xmas-how,.xmas-more{display:none}}   /* the snow lies still then */
+
+/* trees, ornaments, Santa, stockings, presents (js/christmas.js, pictures in img/christmas/) */
+.xm-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.xm-sky img,.xm-hang img,.xm-hearth img,.xm-wood img{display:block;width:100%;height:auto;user-select:none;-webkit-user-select:none}
+.xm-forest{position:absolute;left:0;right:0;bottom:14px;height:min(380px,42vw + 130px);background:url(../img/christmas/forest.webp) 50% 100%/auto 100% repeat-x}
+.write .xm-forest{height:250px;bottom:8px}
+/* the paper: cream border, darker corners, grain. Plain see-through layers, because blend modes and filters are slow here */
+.xm-paper{--edge:10px;position:absolute;inset:0;z-index:5;pointer-events:none;border:var(--edge) solid #ecdcae;background:url(../img/christmas/grain.webp) 0 0/200px}
+.xm-paper::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 70px rgba(20,14,0,.3)}
+.xm-tree{position:absolute;transform-origin:50% 96%}
+.shake{animation:shake .7s ease-out}
+@keyframes shake{15%{transform:rotate(2.6deg)}35%{transform:rotate(-2.2deg)}55%{transform:rotate(1.4deg)}75%{transform:rotate(-.7deg)}}
+.xm-hang{position:absolute;left:0;right:0;height:0;z-index:2;pointer-events:none}
+.xm-ball{position:absolute;top:0;width:42px;margin-left:-21px;transform-origin:50% 0}
+.xm-ball i{display:block;width:4px;margin:0 auto -5px;background:repeating-linear-gradient(-35deg,#b5281c 0 3px,#6b1a12 3px 5px)}
+.xm-santa{position:absolute;left:0;width:380px;animation:fly 15s linear both}
+.xm-santa img{animation:bob 1.7s ease-in-out infinite alternate}
+@keyframes fly{from{transform:translateX(-400px)}to{transform:translateX(calc(var(--go) + 40px))}}
+@keyframes bob{from{transform:translateY(-7px) rotate(-1.5deg)}to{transform:translateY(9px) rotate(1.5deg)}}
+.xm-toss{position:absolute;pointer-events:none;left:0;top:0}
+.xm-toss.gone{opacity:0;transition:opacity .4s .4s}
+.xm-hearth{--w:480px;position:absolute;z-index:3;top:0;right:calc(var(--pad) + 20px);width:var(--w);aspect-ratio:560/430}
+.xm-hearth>img{position:absolute;inset:0}
+.xm-fire{position:absolute;left:33.5%;bottom:7.6%;width:33%;aspect-ratio:200/150;cursor:pointer}
+.xm-fire i{position:absolute;inset:0;background:url(../img/christmas/flame.webp) 0 0/1200% 100%;animation:burn 1s steps(12,jump-none) infinite}   /* twelve pictures side by side */
+@keyframes burn{to{background-position-x:100%}}
+.xm-fire.poke{animation:poke .8s ease-out;transform-origin:50% 100%}
+@keyframes poke{25%{transform:scale(1.12,1.32)}}
+.xm-spark{position:absolute;bottom:40%;width:5px;height:5px;border-radius:9px;background:#ffcf6b}
+.xm-warm{position:absolute;left:10%;right:10%;bottom:-8%;height:75%;background:radial-gradient(closest-side,rgba(255,140,50,.34),rgba(255,140,50,0));pointer-events:none;animation:warm 1.3s ease-in-out infinite alternate}
+@keyframes warm{0%{opacity:.7}40%{opacity:1}70%{opacity:.8}100%{opacity:.95}}
+@media(min-width:761px){[data-season=christmas] .in-fig{min-height:970px}[data-season=christmas] .in-fig .ink-spot{height:880px}}
+.xm-sock{position:absolute;top:21%;width:13.5%;cursor:pointer;transform-origin:50% 0}
+.xm-sock:nth-of-type(odd){transform:rotate(3deg)}.xm-sock:nth-of-type(even){transform:rotate(-3deg)}
+.tug{animation:tug .6s ease-out}
+@keyframes tug{20%{transform:translateY(9px) scaleY(1.06)}45%{transform:rotate(9deg)}70%{transform:rotate(-6deg)}}
+.xm-wood{position:absolute;right:var(--pad);bottom:0;width:330px;height:220px;pointer-events:none}
+.xm-wood>div{position:absolute;bottom:0}
+.xm-wood .cabin{right:104px;width:150px}.xm-wood .t1{right:-14px;width:112px;bottom:-4px}.xm-wood .t2{right:226px;width:132px;bottom:-8px}.xm-wood .t3{right:70px;width:88px}.xm-wood .g1{right:206px;width:44px;bottom:16px}.xm-wood .g2{right:88px;width:36px;bottom:14px}
+@media(max-width:1199px){.xm-ball:nth-child(-n+2),.xm-ball:last-child{display:none}}
+@media(max-width:899px){.xm-hang{display:none}}
+@media(max-width:760px){
+ .xm-santa{width:230px}
+ .xm-paper{--edge:7px}
+ .xm-hearth{--w:min(100% - 2*var(--pad),420px);right:var(--pad)}
+ [data-season=christmas] .inside{padding-top:calc(min(100vw - 2*var(--pad),420px)*.768 + 32px)}
+ .xm-wood{width:120px;height:140px;right:8px}
+ .xm-wood .t1,.xm-wood .t3,.xm-wood .cabin,.xm-wood .g1{display:none}.xm-wood .t2{right:4px;width:86px}.xm-wood .g2{right:78px;width:28px}
+}
+@media(prefers-reduced-motion:reduce){.shake,.tug,.xm-fire i,.xm-warm,.xm-fire.poke{animation:none}}
