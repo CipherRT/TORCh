@@ -1,7 +1,7 @@
 /* The Torch · Christmas look. Everything here needs <html data-season="christmas">, which index.html sets by date. */
 .xmas{display:none}
 [data-season=christmas] .xmas{display:block}
-[data-season=christmas] .hero{--bg:#111010;--text:#f2efe9;background:var(--bg);color:var(--text)}   /* a winter night, so the snow shows */
+[data-season=christmas] .hero,[data-season=christmas] .write{--bg:#111010;--text:#f2efe9;background:var(--bg);color:var(--text)}   /* a winter night, so the snow shows */
 [data-season=christmas] .issues{border-top:0}
 .snow{position:absolute;inset:0;z-index:1;width:100%;height:100%;display:block;pointer-events:none}
 .snowy{cursor:grab}
@@ -24,21 +24,35 @@
 
 /* trees, ornaments, Santa, stockings, presents (js/christmas.js) */
 .xm-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.xm-sky svg,.xm-hang svg,.xm-socks svg,.xm-wood svg{display:block;width:100%;height:auto;overflow:visible}
+.xm-sky svg,.xm-hang svg,.xm-hearth svg,.xm-wood svg{display:block;width:100%;height:auto;overflow:visible}
+.xm-sky .xm-lamps,.xm-wood .xm-lamps{position:absolute;left:0;top:0;animation:lamps 2.4s steps(1) infinite}
+.xm-lamps+.xm-lamps{animation-delay:-1.2s}
+@keyframes lamps{50%{opacity:.25}}
 .xm-tree{position:absolute;transform-origin:50% 96%}
 .shake{animation:shake .7s ease-out}
 @keyframes shake{15%{transform:rotate(2.6deg)}35%{transform:rotate(-2.2deg)}55%{transform:rotate(1.4deg)}75%{transform:rotate(-.7deg)}}
 .xm-hang{position:absolute;left:0;right:0;height:0;z-index:2;pointer-events:none}
-.xm-ball{position:absolute;top:0;width:34px;margin-left:-17px;transform-origin:50% 0}
-.xm-ball i{display:block;width:4px;margin:0 auto -2px;background:var(--ink)}
-.xm-santa{position:absolute;left:0;width:300px;animation:fly 15s linear both}
+.xm-ball{position:absolute;top:0;width:42px;margin-left:-21px;transform-origin:50% 0}
+.xm-ball i{display:block;width:4px;margin:0 auto -5px;background:repeating-linear-gradient(-35deg,#d42a08 0 3px,#7a1402 3px 5px)}
+.xm-santa{position:absolute;left:0;width:350px;animation:fly 15s linear both}
 .xm-santa svg{animation:bob 1.7s ease-in-out infinite alternate}
-@keyframes fly{from{transform:translateX(-320px)}to{transform:translateX(calc(var(--go) + 40px))}}
+@keyframes fly{from{transform:translateX(-370px)}to{transform:translateX(calc(var(--go) + 40px))}}
 @keyframes bob{from{transform:translateY(-7px) rotate(-1.5deg)}to{transform:translateY(9px) rotate(1.5deg)}}
-.xm-toss{position:absolute;left:0;top:0}
+.xm-toss{position:absolute;pointer-events:none;left:0;top:0}
 .xm-toss.gone{opacity:0;transition:opacity .4s .4s}
-.xm-socks{position:absolute;z-index:3;top:0;right:var(--pad);width:min(440px,100% - 2*var(--pad));display:flex;justify-content:space-between}
-.xm-sock{width:74px;margin-top:-6px;cursor:pointer;transform-origin:50% 0}
+.xm-hearth{--w:480px;position:absolute;z-index:3;top:0;right:calc(var(--pad) + 20px);width:var(--w);aspect-ratio:560/430}
+.xm-hearth>svg{position:absolute;inset:0}
+.xm-fire{position:absolute;left:33.5%;bottom:9.5%;width:33%;aspect-ratio:200/150;cursor:pointer}
+.xm-fire svg{position:absolute;left:0;bottom:0;transform-origin:50% 100%;animation:lick .9s ease-in-out infinite alternate}
+.xm-fire svg:nth-of-type(2){animation-duration:.63s;animation-delay:-.3s}.xm-fire svg:nth-of-type(3){animation-duration:.47s;animation-delay:-.2s}
+@keyframes lick{0%{transform:scale(1,.9) skewX(-3deg)}50%{transform:scale(.95,1.04) skewX(3deg)}100%{transform:scale(1.03,.96) skewX(-1deg)}}
+.xm-fire.poke{animation:poke .8s ease-out;transform-origin:50% 100%}
+@keyframes poke{25%{transform:scale(1.12,1.32)}}
+.xm-spark{position:absolute;bottom:40%;width:5px;height:5px;border-radius:9px;background:#ffcf6b}
+.xm-warm{position:absolute;left:10%;right:10%;bottom:-8%;height:75%;background:radial-gradient(closest-side,rgba(255,140,50,.34),rgba(255,140,50,0));pointer-events:none;animation:warm 1.3s ease-in-out infinite alternate}
+@keyframes warm{0%{opacity:.7}40%{opacity:1}70%{opacity:.8}100%{opacity:.95}}
+@media(min-width:761px){[data-season=christmas] .in-fig{min-height:970px}[data-season=christmas] .in-fig .ink-spot{height:880px}}
+.xm-sock{position:absolute;top:21%;width:13.5%;cursor:pointer;transform-origin:50% 0}
 .xm-sock:nth-child(odd){transform:rotate(3deg)}.xm-sock:nth-child(even){transform:rotate(-3deg)}
 .tug{animation:tug .6s ease-out}
 @keyframes tug{20%{transform:translateY(9px) scaleY(1.06)}45%{transform:rotate(9deg)}70%{transform:rotate(-6deg)}}
@@ -50,9 +64,9 @@
 @media(max-width:899px){.xm-hang{display:none}}
 @media(max-width:760px){
  .xm-santa{width:210px}
- .xm-sock{width:58px}
- [data-season=christmas] .inside{padding-top:112px}
+ .xm-hearth{--w:min(100% - 2*var(--pad),420px);right:var(--pad)}
+ [data-season=christmas] .inside{padding-top:calc(min(100vw - 2*var(--pad),420px)*.768 + 32px)}
  .xm-wood{width:120px;height:140px;right:8px}
  .xm-wood .t1,.xm-wood .g1{display:none}.xm-wood .t2{right:0;width:84px}.xm-wood .g2{right:74px;width:28px}
 }
-@media(prefers-reduced-motion:reduce){.shake,.tug{animation:none}}
+@media(prefers-reduced-motion:reduce){.shake,.tug,.xm-sky .xm-lamps,.xm-wood .xm-lamps,.xm-fire svg,.xm-warm,.xm-fire.poke{animation:none}}
