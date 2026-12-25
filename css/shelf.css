@@ -50,9 +50,10 @@
 .tick span{width:3px;height:12px;background:#a39c90;transform-origin:50% 100%;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
 .tick.ok span{background:var(--text)}
 .tick[aria-pressed=true] span{height:26px;background:var(--ink)}
-.sh-hint{margin-top:10px;font-size:14px;text-align:right}
+.sh-foot{width:0;min-width:100%;margin-top:12px;padding-left:28px;display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:14px}
+.sh-flat{flex:none;min-height:44px;padding:0 18px;border:1px solid;border-radius:99px;background:none;font-size:15px;font-weight:600}
 
-/* flat shelf: no 3D and no motion, for weak devices or by choice (footer button) */
+/* flat shelf: no 3D and no motion, for weak devices or by choice (the button under the shelf) */
 .flat .books{perspective:none}
 .flat .bk,.flat .bk *{transition:none!important;animation:none!important}
 .flat .bk .lean,.flat .bk .pull,.flat .bk .turn,.flat .bk .b-face{transform:none!important;translate:none!important}
@@ -63,6 +64,7 @@
 @media(max-width:760px){
  .issues{min-height:0}
  .sh-big{top:286px;bottom:auto}
+ .sh-foot{padding-left:0}
 }
 @media(prefers-reduced-motion:reduce){
  .bk,.bk *,.tick span{transition:none!important;animation:none!important}

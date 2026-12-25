@@ -27,8 +27,7 @@ if (root && issues.length) {
    b, ok, no, h: HEIGHTS[i % 7], w: WIDTHS[i % 7],
    spine: b.old ? b.label : ok ? b.month : "Coming soon",
    big: b.old ? (String(b.label).match(/\d{4}/) || [b.label])[0] : no,
-   title: ok ? b.title || b.month : "Coming soon",
-   meta: ok ? `${b.month}, ${b.pages} pages` : "",
+   meta: ok ? b.month : "Coming soon",
    cover: ok ? `${b.folder}/${b.thumbs === false ? "page-01" : "cover"}.${b.ext || "jpg"}` : ""
   };
  });
@@ -38,7 +37,7 @@ if (root && issues.length) {
 
  /* ---------- markup ---------- */
  const big = el("p", "sh-big"); big.setAttribute("aria-hidden", "true");
- const info = el("div", "sh-info"), head = el("h2", "head"), title = el("p", "sh-title"), meta = el("p"), btns = el("div", "sh-btns");
+ const info = el("div", "sh-info"), head = el("h2", "head"), title = el("p", "sh-title", "Past, present, future"), meta = el("p"), btns = el("div", "sh-btns");
  head.append("All our ", el("em", null, "issues"));
  const say = el("div"); say.setAttribute("aria-live", "polite"); say.append(title, meta); say.style.cssText = "display:grid;gap:14px";
  const read = el("button", "pill", "Read this issue"), prev = el("button", "round"), next = el("button", "round");
@@ -48,7 +47,8 @@ if (root && issues.length) {
  btns.append(read, prev, next);
  info.append(head, say, btns);
 
- const rack = el("div", "rack"), row = el("div", "books"), ticks = el("div", "ticks"), hint = el("p", "sh-hint");
+ const rack = el("div", "rack"), row = el("div", "books"), ticks = el("div", "ticks"), hint = el("p"), foot = el("div", "sh-foot"), flatBtn = el("button", "sh-flat", "Flat shelf");
+ flatBtn.type = "button"; flatBtn.id = "flat"; foot.append(hint, flatBtn);   // js/page.js makes it work
  rack.style.setProperty("--fit", Math.min(1, 734 / (384 + 50 * (N - 1) + 50)).toFixed(3));   // more books, smaller books
  row.setAttribute("role", "group"); row.setAttribute("aria-label", "Issues of The Torch");
  ticks.setAttribute("role", "group"); ticks.setAttribute("aria-label", "Jump to an issue");
@@ -70,7 +70,7 @@ if (root && issues.length) {
   t.addEventListener("click", () => select(i, true));
   ticks.append(t);
  });
- rack.append(row, el("div", "board"), el("div", "board-edge"), ticks, hint);
+ rack.append(row, el("div", "board"), el("div", "board-edge"), ticks, foot);
  root.append(big, info, rack);
 
  const open = () => { if (books[cur].ok && window.TorchReader) window.TorchReader.open(books[cur].b, 0); };
@@ -86,7 +86,7 @@ if (root && issues.length) {
    q.el.style.zIndex = N + 2 - Math.abs(i - cur);
    q.el.setAttribute("aria-pressed", on); q.tick.setAttribute("aria-pressed", on);
   });
-  big.textContent = k.big; title.textContent = k.title; meta.textContent = k.meta; read.hidden = !k.ok;
+  big.textContent = k.big; meta.textContent = k.meta; read.hidden = !k.ok;
   hint.textContent = touch ? (k.ok ? "Swipe the shelf. Tap the open cover to read." : "Swipe the shelf or tap a book.")
    : k.ok ? "Drag the shelf or pick a book. Click the open cover to read it." : "Drag the shelf or pick a book.";
  }

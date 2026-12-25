@@ -1,5 +1,5 @@
 /* The Torch · the rest of the page: the "Inside" band for the newest issue, the buttons at the top,
-   and the dark mode and flat shelf switches in the footer. */
+   the dark mode switch in the footer, and the flat shelf switch under the shelf (js/shelf.js makes that button). */
 {
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -13,7 +13,8 @@ const root = $("inside");
 if (!issue) root.hidden = true;
 else {
  const name = "Nº " + issue.no;
- const read = $("read-latest"); read.textContent = "Read issue " + name; read.hidden = false; read.addEventListener("click", () => openAt(1));
+ // "2026–27" in issues.js shows as "2026-2027"
+ $("issue-line").textContent = `${String(issue.year || "").replace(/^(\d\d)(\d\d)\D(\d\d)$/, "$1$2-$1$3")} Issue ${issue.no}`.trim();
  if (issue.gamesPage) { const a = $("puzzle-link"); a.textContent = "Puzzles, page " + issue.gamesPage; a.hidden = false; }
 
  const fig = el("div", "in-fig"), h = el("h2", "head", "Inside "), count = el("p", "in-count", issue.pages), ink = el("div", "ink");
@@ -59,8 +60,7 @@ dark.addEventListener("change", sync);
 sync();
 
 const shelf = window.TorchShelf;
-if (!shelf) flat.hidden = true;
-else {
+if (shelf && flat) {
  const name = () => { flat.textContent = shelf.flat ? "3D shelf" : "Flat shelf"; };
  flat.addEventListener("click", () => { shelf.setFlat(!shelf.flat); name(); });
  name();

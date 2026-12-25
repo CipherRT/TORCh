@@ -84,14 +84,21 @@ h1 em,h2 em{font-weight:600}
 .write-t em{margin-left:.13em}
 .write .ink-spot{right:38%;top:14px;width:42%;height:410px}
 .write p{position:relative;z-index:2;margin-left:auto;max-width:330px;font-size:18px;line-height:1.35;font-weight:500}
+.write p a{text-decoration:underline;text-underline-offset:4px}
+.nb{white-space:nowrap}
 
 /* ── footer ── */
 .foot{background:var(--band);color:var(--band-text);padding-block:36px 28px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:20px 32px;font-size:15px}
 .foot-about{max-width:460px}
 .foot-mark{margin-bottom:8px;font:800 30px/1 var(--serif)}
-.foot-set{display:flex;flex-wrap:wrap;gap:0 22px}
+.foot-set{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}
 .foot-set>*{min-height:44px;padding:0;border:0;background:none;display:flex;align-items:center}
+.foot-set .round{border:1px solid;background:none;justify-content:center}
 
+@media(max-width:1000px){
+ .write{min-height:550px}
+ .write .ink-spot{top:124px}
+}
 @media(max-width:760px){
  :root{--pad:16px}
  .wide,.hero-link{display:none!important}
@@ -104,9 +111,9 @@ h1 em,h2 em{font-weight:600}
  .in-fig .ink{inset:0 calc(-1*var(--pad))}
  .in-fig .ink-spot{width:calc(100% - 2*var(--pad))}
  .strip{overflow-x:auto;scrollbar-width:none}
- .write{min-height:470px}
+ .write{min-height:590px}
  .write-t{left:16px}
  .write p{margin-left:0}
- .write .ink-spot{width:80%;height:220px;top:128px;right:0}
+ .write .ink-spot{width:80%;height:220px;top:240px;right:0}
 }
 @media(prefers-reduced-motion:reduce){.strip img{transition:none}}
