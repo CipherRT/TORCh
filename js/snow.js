@@ -1,0 +1,234 @@
+/* The Torch · Christmas snow for the top of the page. Runs only while <html data-season="christmas"> is set (see index.html).
+   Flakes fall and pile up on the headline, the line under the masthead and the ground, and melt at the torch.
+   The cursor brushes loose snow away. Press and hold to pack a snowball, let go to throw or place it: packed snow keeps its shape.
+   Three balls on top of each other become a snowman.
+   Lying snow is a grid of small cells (0 empty, 1 loose, 2 packed) that only does work where something moves;
+   WebGL rounds the grid into smooth snow. Without WebGL there is no snow, and with reduced motion it lies still. */
+if (document.documentElement.dataset.season === "christmas") {
+const html = document.documentElement, hero = document.getElementById("top"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+const cv = document.createElement("canvas"), gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power" });
+if (gl) {
+cv.className = "snow"; cv.setAttribute("aria-hidden", "true"); hero.querySelector(".ink").after(cv);
+const rnd = Math.random, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- drawing ---------- */
+const prog = (v, f) => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); }); gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p); return p; };
+// lying snow: white on top, a little blue inside, white again at the ground where it meets the next section
+const LIE = prog("attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}",
+ "precision mediump float;uniform sampler2D t;uniform vec2 c;varying vec2 u;void main(){vec2 w=u-vec2(0.,.6*c.y);float d=texture2D(t,w).r,v=smoothstep(.26,.42,d);if(v<=0.)discard;float in_=texture2D(t,w-vec2(0.,2.2*c.y)).r;vec3 k=mix(vec3(1.),vec3(.80,.87,.95),in_*.62*smoothstep(1.,1.-7.*c.y,u.y));gl_FragColor=vec4(k*v,v);}");
+// flakes, crumbs and steam are soft dots (w up to 1 is how solid they are); w of 2 is a snowball
+const DOT = prog("attribute vec4 p;uniform vec3 r;varying float a;void main(){gl_Position=vec4(p.x/r.x*2.-1.,1.-p.y/r.y*2.,0.,1.);gl_PointSize=max(1.5,p.z*2.*r.z);a=p.w;}",
+ "precision mediump float;varying float a;void main(){vec2 d=gl_PointCoord*2.-1.;float q=length(d);if(q>1.)discard;if(a>1.5){float v=smoothstep(1.,.92,q);gl_FragColor=vec4(mix(vec3(1.),vec3(.76,.84,.93),smoothstep(-.3,1.3,d.y+d.x*.3))*v,v);}else{float v=a*smoothstep(1.,.35,q);gl_FragColor=vec4(v);}}");
+const uCell = gl.getUniformLocation(LIE, "c"), uSize = gl.getUniformLocation(DOT, "r"), quad = gl.createBuffer(), dotBuf = gl.createBuffer(), tex = gl.createTexture();
+gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+[gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
+gl.enableVertexAttribArray(0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
+
+const flakes = [], crumbs = [], steam = [], balls = [];   // in the air
+let hand = null, ptr = null, last = null;                 // the ball being held, and the cursor
+
+/* ---------- the grid ---------- */
+let W = 0, H = 0, C = 4, nx = 0, ny = 0, k = 1, g, solid, soft, inList, list = [], fresh = true, ruleY = 0, heat = null, loosePacked = new Set();
+const free = i => i < nx * ny && !g[i] && !solid[i];
+const wake = i => { if (i < 0 || i >= nx * ny) return; if (g[i] === 1 && !inList[i]) { inList[i] = 1; list.push(i); } else if (g[i] === 2) loosePacked.add(i); };
+function put(i, v) {   // also keeps "soft", the blurred copy that is drawn
+ const was = g[i] ? 1 : 0, now = v ? 1 : 0, x = i % nx, y = i / nx | 0; g[i] = v;
+ if (was !== now) { fresh = true; for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) { const X = x + a, Y = y + b; if (X >= 0 && X < nx && Y >= 0 && Y < ny) soft[Y * nx + X] += (now - was) * 15 * (a ? 1 : 2) * (b ? 1 : 2); } }
+ if (now) wake(i); else { const up = i - nx; if (x) wake(up - 1); wake(up); if (x < nx - 1) wake(up + 1); if (x) wake(i - 1); if (x < nx - 1) wake(i + 1); }
+}
+function settle() {
+ const now = list; list = []; now.sort((a, b) => b - a);
+ for (const i of now) {
+  inList[i] = 0; if (g[i] !== 1) continue;
+  const x = i % nx, d = i + nx; let to = -1;
+  if (free(d)) to = d;
+  else if (d < nx * ny) for (let n = 0, s = rnd() < 0.5 ? -1 : 1; n < 2; n++, s = -s) if (x + s >= 0 && x + s < nx && free(i + s) && free(d + s) && (free(d + nx + s) || rnd() < 0.02)) { to = d + s; break; }   // piles stay fairly steep
+  if (to >= 0) { put(i, 0); put(to, 1); }
+ }
+ // packed snow holds together; a piece with nothing under it or beside it crumbles
+ let n = 0;
+ for (const i of loosePacked) {
+  loosePacked.delete(i); if (g[i] !== 2) continue; if (n++ > 2) { loosePacked.add(i); break; }
+  const seen = new Set([i]), todo = [i]; let held = false;
+  while (todo.length && !held) {
+   const q = todo.pop(), x = q % nx, d = q + nx;
+   if (d >= nx * ny || solid[d] || g[d] === 1 || (x && solid[q - 1]) || (x < nx - 1 && solid[q + 1])) held = true;
+   for (const z of [q - nx, d, x ? q - 1 : -1, x < nx - 1 ? q + 1 : -1]) if (z >= 0 && z < nx * ny && g[z] === 2 && !seen.has(z)) { seen.add(z); todo.push(z); }
+  }
+  if (!held) seen.forEach(q => { g[q] = 1; wake(q); });
+  else seen.forEach(q => loosePacked.delete(q));
+ }
+}
+const cell = (x, y) => clamp(y / C | 0, 0, ny - 1) * nx + clamp(x / C | 0, 0, nx - 1);
+const blocked = (x, y) => y >= H - 1 || (x >= 0 && x < W && y >= 0 && (g[cell(x, y)] || solid[cell(x, y)]));
+const hot = (x, y, r) => heat && ((x - heat.x) / heat.rx) ** 2 + ((y - heat.y) / heat.ry) ** 2 < r * r;
+const RING = []; for (let y = -12; y <= 12; y++) for (let x = -12; x <= 12; x++) RING.push([x, y, x * x + y * y]); RING.sort((a, b) => a[2] - b[2]);
+
+function build() {
+ const w = hero.clientWidth, h = hero.clientHeight; if (!w || !h) return;
+ W = w; H = h; C = w < 700 ? 3 : 4; nx = Math.ceil(W / C); ny = Math.ceil(H / C);
+ k = Math.min(1.25, devicePixelRatio || 1); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
+ const n = nx * ny; g = new Uint8Array(n); solid = new Uint8Array(n); soft = new Uint8Array(n); inList = new Uint8Array(n); list = []; loosePacked.clear(); flakes.length = crumbs.length = steam.length = balls.length = placed.length = 0; men.splice(0).forEach(m => m.s.remove()); hand = null;
+ gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, nx, ny, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, soft);
+ const at = hero.getBoundingClientRect(), c = document.createElement("canvas"); c.width = nx; c.height = ny;
+ const q = c.getContext("2d", { willReadFrequently: true }); q.scale(1 / C, 1 / C);
+ window.TorchInk.letters(q, hero.querySelector(".hero-t"), at);
+ const line = hero.querySelector(".dateline").getBoundingClientRect(), y0 = Math.round((line.bottom - 6 - at.top) / C); ruleY = (y0 + 2) * C;
+ const d = q.getImageData(0, 0, nx, ny).data; for (let i = 0; i < n; i++) if (d[i * 4 + 3] > 190) solid[i] = 1;
+ for (let x = Math.round((line.left - at.left) / C); x < (line.right - at.left) / C; x++) solid[y0 * nx + x] = 1;
+ // where the flame is, from the same box js/ink.js draws it in
+ const s = hero.querySelector(".ink-spot"), z = Math.min(s.offsetWidth / 200, s.offsetHeight / 400) * 0.94;
+ heat = { x: s.offsetLeft + s.offsetWidth / 2, y: s.offsetTop + s.offsetHeight / 2 + (150 - 200) * z, rx: 88 * z, ry: 138 * z, z };
+ // it has been snowing for a while already
+ const bump = x => Math.sin(x * C * 0.011 + 1) * 0.5 + Math.sin(x * C * 0.031) * 0.3 + Math.sin(x * C * 0.083 + 2) * 0.2;
+ for (let x = 0; x < nx; x++) {
+  let top = y0 + 1; while (top < ny && !solid[top * nx + x]) top++;
+  if (top < ny) for (let j = 1; j <= 3.4 + bump(x) * 1.8; j++) put((top - j) * nx + x, 1);
+  for (let j = 1; j <= (44 + bump(x) * 12) / C; j++) if (!solid[(ny - j) * nx + x]) put((ny - j) * nx + x, 1);
+  if (solid[y0 * nx + x] && bump(x * 1.7) > -0.1) put((y0 - 1) * nx + x, 1);
+ }
+ for (let j = 0; j < 200; j++) settle();
+ const many = calm.matches ? 0 : clamp(W * H / 9500, 45, 170); for (let j = 0; j < many; j++) flakes.push(flake(rnd() * H));
+}
+
+/* ---------- things in the air ---------- */
+const flake = y => ({ x: rnd() * W, y, r: 1.4 + rnd() * 1.9, v: 34 + rnd() * 46, s: rnd() * 6.28, far: rnd() < 0.35, rule: rnd() < 0.1, vx: 0, a: 1 });   // far flakes fall behind everything and never land
+const puff = (x, y, n, r) => { for (; n > 0 && steam.length < 40; n--) steam.push({ x: x + (rnd() - 0.5) * r, y: y + (rnd() - 0.5) * r, l: 0, r: 4 + rnd() * 6 }); };
+const crumb = (x, y, vx, vy) => { if (crumbs.length < 280) crumbs.push({ x, y, vx, vy, r: C * (0.45 + rnd() * 0.35) }); };
+function land(x, y, most) {   // one flake settles, unless the pile is deep enough
+ const i = cell(x, y); if (!free(i)) return;
+ let d = 0, j = i + nx; while (j < nx * ny && !g[j] && !solid[j] && d < 3) { j += nx; d++; } d = 0; while (j < nx * ny && g[j] && d <= most) { j += nx; d++; }
+ if (d < (j >= nx * ny - nx ? 64 / C : most)) { put(i, 1); if (rnd() < 0.5 && i % nx && free(i - 1)) put(i - 1, 1); }
+}
+const size = n => C * Math.sqrt(n / Math.PI) * 1.08;
+function splat(b) {
+ const fast = Math.hypot(b.vx, b.vy) > 950, keep = fast ? b.n * 0.55 : b.n; let n = 0;
+ const cx = clamp(b.x / C | 0, 0, nx - 1), cy = clamp(b.y / C | 0, 0, ny - 1);
+ for (const [x, y] of RING) { if (n >= keep) break; const X = cx + x, Y = cy + y; if (X < 0 || X >= nx || Y < 0 || Y >= ny) continue; const i = Y * nx + X; if (!g[i] && !solid[i]) { put(i, 2); n++; } }
+ if (!fast) stack({ x: b.x, y: b.y, r: size(b.n) });
+ for (let j = fast ? b.n * 0.45 : 2; j > 0; j--) crumb(b.x, b.y - 2, (rnd() - 0.5) * 380 - b.vx * 0.12, -rnd() * 260 - Math.abs(b.vy) * 0.08);
+}
+/* three balls on top of each other make a snowman: a face for the top one, a scarf and arms below */
+const placed = [], men = [];
+function stack(b) {
+ b.on = placed.findLast(q => Math.abs(q.x - b.x) < q.r * 0.8 && q.y - b.y > (q.r + b.r) * 0.45 && q.y - b.y < (q.r + b.r) * 1.6);
+ placed.push(b); if (placed.length > 60) placed.shift();
+ const body = b.on; if (!body || !body.on || body.head) return;
+ body.head = b;
+ const s = document.createElement("div"), u = b.r, by = (body.y - b.y) / u, br = body.r / u; s.className = "snowman"; s.setAttribute("aria-hidden", "true");
+ s.style.cssText = `left:${b.x}px;top:${b.y}px;width:${u * 8}px;height:${u * 8}px`;
+ const bx = (body.x - b.x) / u, L = bx - br * 0.8, R = bx + br * 0.8;
+ s.innerHTML = `<svg viewBox="-4 -4 8 8"><g fill="none" stroke="#9a7350" stroke-width=".13" stroke-linecap="round"><path d="M${L} ${by}L${L - 1.1} ${by - 0.75}M${L - 0.7} ${by - 0.48}L${L - 1.15} ${by - 0.4}"/><path d="M${R} ${by}L${R + 1.1} ${by - 0.8}M${R + 0.7} ${by - 0.51}L${R + 0.75} ${by - 1}"/></g>
+<g fill="#111010"><circle cx="-.34" cy="-.2" r=".11"/><circle cx=".3" cy="-.2" r=".11"/><circle cx="${bx}" cy="${by + 0.1}" r=".09"/><circle cx="${bx}" cy="${by + 0.5}" r=".09"/></g><path d="M-.08 -.04L-.85 .16L-.04 .22Z" fill="#f0862a"/>
+<path d="M-.92 .66Q0 1.1 .92 .62L1 1Q0 1.5 -1 1.05Z" fill="#d42a08"/><path d="M.28 1.05L.72 .95L.86 1.95L.4 2.02Z" fill="#b52305"/></svg>`;
+ cv.after(s); men.push({ s, spots: [b, body] });
+}
+const gone = q => { let n = 0; for (let a = 0; a < 8; a++) if (g[cell(q.x + Math.cos(a * 0.785) * q.r * 0.6, q.y + Math.sin(a * 0.785) * q.r * 0.6)]) n++; return n < 5; };
+function check() {   // a snowman that was knocked down loses its things
+ for (let i = men.length - 1; i >= 0; i--) if (men[i].spots.some(gone)) { men[i].s.remove(); men[i].spots[1].head = null; men.splice(i, 1); }
+}
+function melt(x, y, n) { puff(x, y, Math.min(8, n), 10 + n); if (window.TorchInk.flare) window.TorchInk.flare(x, y, n); }
+
+function step(dt, t) {
+ let vx = 0, vy = 0;
+ if (ptr) { const L = last || ptr; vx = clamp((ptr.x - L.x) / dt, -2400, 2400); vy = clamp((ptr.y - L.y) / dt, -2400, 2400); last = { ...ptr }; }
+ const speed = Math.hypot(vx, vy);
+ for (let i = flakes.length - 1; i >= 0; i--) {
+  const f = flakes[i]; let gone = false;
+  if (ptr && speed > 60) { const d = Math.exp(-((f.x - ptr.x) ** 2 + (f.y - ptr.y) ** 2) / 9000); f.vx += vx * d * dt * 2.4; f.y += clamp(vy * d * dt * 0.25, -4, 4); }
+  f.vx *= Math.exp(-1.4 * dt); f.x += (f.vx + Math.sin(t * 0.8 + f.s) * 14 + 5) * dt; f.y += f.v * dt;
+  if (f.x < -8) f.x = W + 6; if (f.x > W + 8) f.x = -6;
+  if (hot(f.x, f.y, 1.05)) { f.a -= dt * 3.2; if (f.a <= 0) { if (rnd() < 0.5) puff(f.x, f.y, 1, 2); gone = true; } }
+  else if (!f.far && (f.y > ruleY || f.rule) && blocked(f.x, f.y + 2)) { land(f.x, f.y - C * 0.5, f.y < ruleY ? 2 : 6); gone = true; }
+  if (gone || f.y > H + 4) flakes[i] = flake(-6 - rnd() * 30);
+ }
+ // brushing: moving fast through loose snow kicks some of it up
+ if (ptr && !hand && speed > 130) {
+  const R = 15, L = Math.ceil(R / C); let n = 12;
+  for (let y = -L; y <= L && n; y++) for (let x = -L; x <= L && n; x++) { const X = ptr.x + x * C, Y = ptr.y + y * C; if (x * x + y * y > L * L || X < 0 || X >= W || Y < 0 || Y >= H) continue; const i = cell(X, Y); if (g[i] === 1 && rnd() < 0.45) { put(i, 0); crumb(X, Y, vx * (0.12 + rnd() * 0.2), vy * 0.16 - 50 - rnd() * 130); n--; } }
+ }
+ // holding: snow within reach packs into a ball, and a little is caught from the air
+ if (hand && ptr) {
+  hand.x += (ptr.x - hand.x) * Math.min(1, dt * 26); hand.y += (ptr.y - hand.y) * Math.min(1, dt * 26);
+  hand.vx += (vx - hand.vx) * Math.min(1, dt * 14); hand.vy += (vy - hand.vy) * Math.min(1, dt * 14);
+  if (hand.n < hand.max) {
+   hand.n += dt * 9; const R = size(hand.n) + 13, L = Math.ceil(R / C); let n = 9;
+   for (let j = 0; j < 120 && n && hand.n < hand.max; j++) { const a = rnd() * 6.28, q = Math.sqrt(rnd()) * R, X = hand.x + Math.cos(a) * q, Y = hand.y + Math.sin(a) * q; if (X < 0 || X >= W || Y < 0 || Y >= H) continue; const i = cell(X, Y); if (g[i]) { put(i, 0); hand.n++; n--; } }
+  }
+  if (hot(hand.x, hand.y, 0.85)) { hand.n -= dt * 90; if (rnd() < 0.3) melt(hand.x, hand.y, 3); if (hand.n < 1) hand = null; }
+ }
+ for (let i = balls.length - 1; i >= 0; i--) {
+  const b = balls[i], r = size(b.n) * 0.8; b.vy += 1150 * dt; const n = Math.ceil(Math.hypot(b.vx, b.vy) * dt / (C * 1.5)) || 1; let done = false;
+  for (let j = 0; j < n && !done; j++) {
+   b.x += b.vx * dt / n; b.y += b.vy * dt / n;
+   if (hot(b.x, b.y, 0.8)) { melt(b.x, b.y, b.n); done = true; }
+   else for (let a = 0; a < 8 && !done; a++) if (blocked(b.x + Math.cos(a * 0.785) * r, b.y + Math.sin(a * 0.785) * r)) { splat(b); done = true; }
+  }
+  if (done || b.x < -60 || b.x > W + 60) balls.splice(i, 1);
+ }
+ for (let i = crumbs.length - 1; i >= 0; i--) {
+  const c = crumbs[i], px = c.x, py = c.y; c.vy += 820 * dt; c.vx *= Math.exp(-0.9 * dt); const n = Math.ceil(Math.hypot(c.vx, c.vy) * dt / C) || 1; let done = false;
+  for (let j = 0; j < n && !done; j++) {
+   const ox = c.x, oy = c.y; c.x += c.vx * dt / n; c.y += c.vy * dt / n;
+   if (hot(c.x, c.y, 0.9)) { if (rnd() < 0.3) puff(c.x, c.y, 1, 3); done = true; }
+   else if (blocked(c.x, c.y)) { const q = cell(ox, oy); if (free(q)) put(q, 1); done = true; }
+  }
+  if (done || c.x < -9 || c.x > W + 9) crumbs.splice(i, 1);
+ }
+ for (let i = steam.length - 1; i >= 0; i--) { const s = steam[i]; s.l += dt / 1.1; s.y -= 46 * dt; s.x += Math.sin(t * 3 + s.r) * 10 * dt; if (s.l >= 1) steam.splice(i, 1); }
+ // lying snow close to the flame melts away
+ for (let j = 0; j < 40; j++) { const x = heat.x + (rnd() - 0.5) * heat.rx * 3, y = heat.y + (rnd() - 0.5) * heat.ry * 2.6; if (x < 0 || x >= W || y < 0 || y >= H || !hot(x, y, 1.3)) continue; const i = cell(x, y); if (g[i]) { put(i, 0); if (rnd() < 0.15) puff(x, y, 1, 2); } }
+ settle(); settle(); if (men.length) check();
+}
+
+let pts = new Float32Array(4 * 640);
+function draw() {
+ gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT);
+ let n = 0; const dot = (x, y, r, a) => { if (n < 640) { pts[n * 4] = x; pts[n * 4 + 1] = y; pts[n * 4 + 2] = r; pts[n * 4 + 3] = a; n++; } };
+ steam.forEach(s => dot(s.x, s.y, s.r * (0.6 + s.l * 1.4), 0.2 * (1 - s.l)));
+ flakes.forEach(f => dot(f.x, f.y, f.r * (f.far ? 0.75 : 1) * (0.4 + 0.6 * f.a), (f.far ? 0.42 : 0.95) * f.a));
+ crumbs.forEach(c => dot(c.x, c.y, c.r * 1.3, 1));
+ balls.forEach(b => dot(b.x, b.y, size(b.n), 2)); if (hand) dot(hand.x, hand.y, size(hand.n), 2);
+ gl.useProgram(LIE); gl.uniform2f(uCell, 1 / nx, 1 / ny); if (fresh) { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, nx, ny, gl.LUMINANCE, gl.UNSIGNED_BYTE, soft); fresh = false; }
+ gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.TRIANGLES, 0, 3);
+ if (!n) return;
+ gl.useProgram(DOT); gl.uniform3f(uSize, W, H, k); gl.bindBuffer(gl.ARRAY_BUFFER, dotBuf); gl.bufferData(gl.ARRAY_BUFFER, pts.subarray(0, n * 4), gl.DYNAMIC_DRAW); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0); gl.drawArrays(gl.POINTS, 0, n);
+}
+
+/* ---------- run only while the top is on screen ---------- */
+let raf = 0, then = 0, seen = false;
+function tick(ms) {
+ raf = 0; if (!seen || !W || html.classList.contains("reader-open")) { then = 0; return; }
+ if (calm.matches) { draw(); return; }
+ const dt = clamp((ms - (then || ms - 16)) / 1000, 0.004, 0.04); then = ms;
+ step(dt, ms / 1000); draw(); raf = requestAnimationFrame(tick);
+}
+const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; go(); }).observe(hero);
+new MutationObserver(go).observe(html, { attributes: true, attributeFilter: ["class"] });
+calm.addEventListener("change", () => { build(); go(); });
+const fonts = Promise.all(['800 90px "Playfair Display"', 'italic 600 90px "Playfair Display"'].map(x => document.fonts.load(x, "Torch").catch(() => {})));
+fonts.then(() => new ResizeObserver(() => { if (hero.clientWidth !== W || Math.abs(hero.clientHeight - H) > 2) { build(); go(); } }).observe(hero));
+
+/* ---------- cursor and touch ---------- */
+const spot = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const near = p => { for (const [x, y, d] of RING) { if (d > 36) return false; const X = p.x + x * C, Y = p.y + y * C; if (X >= 0 && X < W && Y >= 0 && Y < H && g[cell(X, Y)]) return true; } return false; };
+const grab = p => { ptr = p; last = { ...p }; hand = { x: p.x, y: p.y, n: 1, vx: 0, vy: 0, max: W < 700 ? 190 : 260 }; hero.classList.add("holding"); };
+const drop = () => { hero.classList.remove("holding"); if (!hand) return; if (hand.n >= 4) balls.push({ x: hand.x, y: hand.y, n: hand.n | 0, vx: clamp(hand.vx, -1700, 1700), vy: clamp(hand.vy, -1700, 1700) }); hand = null; };
+let look = 0;
+document.addEventListener("pointermove", e => {
+ if (!W || calm.matches || e.pointerType === "touch") return;
+ ptr = spot(e); if (!hand && e.timeStamp - look > 90) { look = e.timeStamp; hero.classList.toggle("snowy", ptr.y > 0 && ptr.y < H && near(ptr)); }
+}, { passive: true });
+hero.addEventListener("pointerdown", e => { if (!W || calm.matches || e.button || e.pointerType === "touch" || e.target.closest("a,button")) return; e.preventDefault(); grab(spot(e)); });
+["pointerup", "pointercancel", "blur"].forEach(n => window.addEventListener(n, e => { if (e.pointerType !== "touch") drop(); }));
+html.addEventListener("pointerleave", () => { if (!hand) ptr = last = null; });
+// on a phone a swipe still scrolls: hold a finger still for a moment to pick up snow
+let wait = 0, from = null;
+hero.addEventListener("touchstart", e => { clearTimeout(wait); if (!W || calm.matches || e.touches.length > 1 || e.target.closest("a,button")) return; from = spot(e.touches[0]); wait = setTimeout(() => grab(from), 170); }, { passive: true });
+hero.addEventListener("touchmove", e => { const p = spot(e.touches[0]); if (hand) { if (e.cancelable) e.preventDefault(); ptr = p; } else if (from && Math.hypot(p.x - from.x, p.y - from.y) > 8) clearTimeout(wait); }, { passive: false });
+["touchend", "touchcancel"].forEach(n => hero.addEventListener(n, () => { clearTimeout(wait); drop(); ptr = last = from = null; }));
+hero.addEventListener("contextmenu", e => { if (hand) e.preventDefault(); });
+}
+}

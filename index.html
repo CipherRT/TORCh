@@ -8,11 +8,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600;1,700&family=Playfair:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,600;1,8..60,700&family=Arimo:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css?v=3">
-<link rel="stylesheet" href="css/shelf.css?v=3">
-<link rel="stylesheet" href="css/games.css?v=3">
-<link rel="stylesheet" href="css/reader.css?v=3">
-<link rel="stylesheet" href="css/page-extras.css?v=3">
+<link rel="stylesheet" href="css/base.css?v=4">
+<link rel="stylesheet" href="css/shelf.css?v=4">
+<link rel="stylesheet" href="css/games.css?v=4">
+<link rel="stylesheet" href="css/reader.css?v=4">
+<link rel="stylesheet" href="css/page-extras.css?v=4">
+<link rel="stylesheet" href="css/christmas.css?v=4">
+<script>
+// Christmas look: on from 1 December to 7 January, by itself. Add #christmas to the address to see it any time.
+{ const d = new Date(), m = d.getMonth() + 1; if (m === 12 || (m === 1 && d.getDate() <= 7) || location.hash === "#christmas") document.documentElement.dataset.season = "christmas"; }
+</script>
 </head>
 <body>
 <a class="skip" href="#issues">Skip to the issues</a>
@@ -32,6 +37,7 @@
  <div class="dateline"><span>The student newspaper of Orkhon KhaSu International School</span><span class="wide">Ulaanbaatar, 2026–27</span></div>
  <div class="lede">
   <p id="issue-line">2026-2027 Issue 1</p>
+  <p class="xmas">Merry Christmas! <span class="xmas-how">Hold the snow to make a snowball. Throw it, or stack three for a snowman.</span></p>
  </div>
  <a class="hero-link" id="puzzle-link" href="#puzzles" hidden>Puzzles</a>
 </section>
@@ -63,14 +69,15 @@
 
 <dialog id="reader" aria-label="Issue reader"></dialog>
 
-<script src="js/issues.js?v=3"></script>
-<script src="js/page-flip.browser.js?v=3"></script>
-<script src="js/page-extras.js?v=3"></script>
-<script src="js/reader.js?v=3"></script>
-<script src="js/shelf.js?v=3"></script>
-<script src="js/page.js?v=3"></script>
-<script src="js/games-data.js?v=3"></script>
-<script src="js/games.js?v=3"></script>
-<script src="js/ink.js?v=3"></script>
+<script src="js/issues.js?v=4"></script>
+<script src="js/page-flip.browser.js?v=4"></script>
+<script src="js/page-extras.js?v=4"></script>
+<script src="js/reader.js?v=4"></script>
+<script src="js/shelf.js?v=4"></script>
+<script src="js/page.js?v=4"></script>
+<script src="js/games-data.js?v=4"></script>
+<script src="js/games.js?v=4"></script>
+<script src="js/ink.js?v=4"></script>
+<script src="js/snow.js?v=4"></script>
 </body>
 </html>
