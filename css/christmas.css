@@ -35,9 +35,8 @@
 .xm-forest{position:absolute;left:0;right:0;bottom:14px;height:min(380px,42vw + 130px);background:url(../img/christmas/forest.webp) 50% 100%/auto 100% repeat-x}
 .write .xm-forest{height:250px;bottom:8px}
 /* the paper: cream border, darker corners, grain. Plain see-through layers, because blend modes and filters are slow here */
-.xm-paper{--edge:16px;position:absolute;inset:0;z-index:5;pointer-events:none;border:var(--edge) solid #ecdcae;background:url(../img/christmas/grain.webp) 0 0/200px}
+.xm-paper{--edge:10px;position:absolute;inset:0;z-index:5;pointer-events:none;border:var(--edge) solid #ecdcae;background:url(../img/christmas/grain.webp) 0 0/200px}
 .xm-paper::after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 70px rgba(20,14,0,.3)}
-.inside .xm-paper{border-block:0}
 .xm-tree{position:absolute;transform-origin:50% 96%}
 .shake{animation:shake .7s ease-out}
 @keyframes shake{15%{transform:rotate(2.6deg)}35%{transform:rotate(-2.2deg)}55%{transform:rotate(1.4deg)}75%{transform:rotate(-.7deg)}}
@@ -72,7 +71,7 @@
 @media(max-width:899px){.xm-hang{display:none}}
 @media(max-width:760px){
  .xm-santa{width:230px}
- .xm-paper{--edge:9px}
+ .xm-paper{--edge:7px}
  .xm-hearth{--w:min(100% - 2*var(--pad),420px);right:var(--pad)}
  [data-season=christmas] .inside{padding-top:calc(min(100vw - 2*var(--pad),420px)*.768 + 32px)}
  .xm-wood{width:120px;height:140px;right:8px}
