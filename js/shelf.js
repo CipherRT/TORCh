@@ -284,7 +284,8 @@ function build() {
   /* ---------- 3D view: vanishing point per book, stacking, scroll lean ---------- */
   let raf = 0, runUntil = 0, lean = 0, leanTarget = 0, lastLeft = 0, lastT = 0;
   let wheelTarget = null, glideV = 0, gliding = false, dragging = null, moved = false;
-  const zs = [];
+  const zs = [], vxs = [], tilts = [];
+  const leans = slots.map(s => s.querySelector(".sh-lean"));
 
   function kick(ms) {
     runUntil = Math.max(runUntil, performance.now() + (ms || 0));
@@ -314,7 +315,6 @@ function build() {
       leanTarget *= Math.pow(0.82, dt / 16);
       lean += (leanTarget - lean) * (1 - Math.pow(0.84, dt / 16));
       if (Math.abs(lean) < 0.02 && Math.abs(leanTarget) < 0.02) lean = 0;
-      rack.style.setProperty("--lean", lean.toFixed(2));
     }
     if (!flat) view();
 
@@ -331,10 +331,19 @@ function build() {
     const centers = slots.map(s => { const r = s.getBoundingClientRect(); return r.left + r.width / 2; });
     let ci = 0, best = Infinity;
     centers.forEach((c, k) => { const d = Math.abs(c - cx); if (d < best) { best = d; ci = k; } });
+    // Only write what changed, and straight to the property: a custom property on the rack
+    // would restyle every face of every book on every frame.
+    const tilt = reduce.matches ? "" : (Math.round(lean * 20) / 20).toFixed(2);
     centers.forEach((c, k) => {
-      slots[k].style.setProperty("--vx", clamp(cx - c, -lim, lim).toFixed(1) + "px");
+      const vx = Math.round(clamp(cx - c, -lim, lim) * 2) / 2;
+      if (vxs[k] !== vx) { vxs[k] = vx; slots[k].style.perspectiveOrigin = `calc(50% + ${vx}px) -90px`; }
       const z = k === cur ? N + 5 : N - Math.abs(k - ci);
       if (zs[k] !== z) { zs[k] = z; slots[k].style.zIndex = z; }
+      const tk = k === cur || tilt === "0.00" ? "" : tilt;   // the pulled-out book stays upright
+      if (tilts[k] !== tk) {
+        tilts[k] = tk;
+        leans[k].style.transform = tk ? `rotateY(${tk}deg) rotateZ(${(-tk * 0.28).toFixed(3)}deg)` : "";
+      }
     });
   }
 
@@ -466,8 +475,8 @@ function build() {
     flat = v;
     root.classList.add("sh-instant");
     html.classList.toggle("flat", flat);
-    slots.forEach(s => { s.style.transform = ""; s.style.removeProperty("--vx"); });
-    rack.style.setProperty("--lean", 0);
+    slots.forEach((s, k) => { s.style.transform = ""; s.style.perspectiveOrigin = ""; leans[k].style.transform = ""; });
+    vxs.length = 0; tilts.length = 0;
     lean = leanTarget = 0;
     stopMotion();
     paintMode();

@@ -108,32 +108,26 @@
 
 /* one slot per book; each slot is its own 3D scene with its own vanishing point */
 .sh-slot {
-  --vx: 0px;
   position: relative; flex: 0 0 auto;
   width: var(--W); height: calc(var(--H) + var(--sh-foot));
   perspective: 1500px;
-  perspective-origin: calc(50% + var(--vx)) -90px;
+  perspective-origin: 50% -90px;   /* shelf.js moves it toward the middle of the shelf, per book */
   cursor: pointer; outline: none;
   -webkit-tap-highlight-color: transparent;
   transition: transform .62s var(--sh-ease);
 }
 .sh-slot.is-on { width: var(--open); z-index: 99; }
-.sh-slot:focus-visible::after {
-  content: ""; position: absolute; left: -5px; right: -5px; top: calc(var(--H) - var(--Hb) - 8px);
-  bottom: calc(var(--sh-foot) - 10px);
-  border: 2px solid var(--sh-fire); border-radius: 6px; pointer-events: none;
-}
-.sh-slot.is-on:focus-visible::after { left: calc(var(--pad) - 6px); right: calc(var(--pad) - 8px); top: calc(var(--H) - var(--Hb) - 40px); bottom: calc(var(--sh-foot) - 14px); }
-:root.flat .sh-slot.is-on:focus-visible::after { top: calc(var(--H) - var(--Hb) - 8px); bottom: calc(var(--sh-foot) - 10px); }
+/* focus ring: drawn on the book's own faces, so it stays on the book while it turns in 3D */
+.sh-slot:focus-visible .sh-spine { outline: 2px solid var(--sh-fire); outline-offset: 3px; }
+.sh-slot.is-on:focus-visible .sh-spine { outline: none; }
+.sh-slot.is-on:focus-visible .sh-cover { outline: 2px solid var(--sh-fire); outline-offset: 4px; }
 
 .sh-lean, .sh-pull, .sh-turn { transform-style: preserve-3d; }
 .sh-lean {
   position: absolute; left: 0; bottom: var(--sh-foot);
   width: var(--W); height: var(--Hb);
-  transform-origin: 50% 100%;
-  transform: rotateY(calc(var(--lean, 0) * 1deg)) rotateZ(calc(var(--lean, 0) * -.28deg));
+  transform-origin: 50% 100%;   /* shelf.js tilts it while the shelf scrolls */
 }
-.sh-slot.is-on .sh-lean { transform: none; }
 .sh-pull, .sh-turn { position: absolute; inset: 0; }
 
 /* pulling out, then turning to show the cover; reversed on the way back */
