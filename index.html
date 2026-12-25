@@ -3,90 +3,89 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The Torch archive</title>
-<meta name="description" content="Every issue of The Torch, the student newspaper of Orkhon KhaSu International School in Ulaanbaatar, on one shelf. Pick an issue and read it like a book.">
-<meta name="claude:search" content="Website archive for The Torch, a student newspaper. Every issue stands as a 3D book on a scrollable shelf; picking one pulls it out to show its cover, and Read opens it as a flip book with page-turn animation. The December 2026 issue and an older one from 2021 are on the shelf; upcoming issues show as blank coming-soon books. Below the shelf, a dark band lists what is inside the newest issue with page thumbnails. Looks like a bookshelf, magazine rack or digital flipbook reader.">
+<title>The Torch</title>
+<meta name="description" content="The Torch, the student newspaper of Orkhon KhaSu International School in Ulaanbaatar. Read every issue like a book and play the puzzles.">
+<!-- the browser tab icon, and the icon and name for "Add to Home Screen" -->
+<link rel="icon" href="img/icon/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon/icon-180.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="apple-mobile-web-app-title" content="The Torch">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600;1,700&family=Playfair:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,600;1,8..60,700&family=Arimo:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/base.css">
-<link rel="stylesheet" href="css/shelf.css">
-<link rel="stylesheet" href="css/reader.css">
-<link rel="stylesheet" href="css/games.css">
-<link rel="stylesheet" href="css/page-extras.css">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;0,700;0,800;1,400;1,600;1,700&family=Playfair:ital,wght@0,400;0,600;0,700;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400;1,8..60,600;1,8..60,700&family=Arimo:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/base.css?v=10">
+<link rel="stylesheet" href="css/shelf.css?v=10">
+<link rel="stylesheet" href="css/games.css?v=10">
+<link rel="stylesheet" href="css/reader.css?v=10">
+<link rel="stylesheet" href="css/page-extras.css?v=10">
+<link rel="stylesheet" href="css/christmas.css?v=10">
+<script>
+// Christmas look: on from 1 December to 7 January, by itself. Add #christmas to the address to see it any time.
+{ const d = new Date(), m = d.getMonth() + 1; if (m === 12 || (m === 1 && d.getDate() <= 7) || location.hash === "#christmas") document.documentElement.dataset.season = "christmas"; }
+</script>
 </head>
 <body>
-<a class="skip" href="#shelf-root">Skip to the shelf</a>
+<a class="skip" href="#issues">Skip to the issues</a>
 
-<header class="top">
- <div class="wrap bar">
-  <a class="brand" href="#top" aria-label="The Torch, back to top">
-   <svg viewBox="0 0 18 30" aria-hidden="true"><path d="M9 1c1.5 3 5 5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 1.5.7 2.5 1.5 3C7 5.5 8 3 9 1z" fill="#ee5a1b"/><path d="M5 15h8l-2.2 14H7.2z" fill="currentColor"/></svg>
-   The Torch
-  </a>
+<main>
+<section class="sec hero" id="top">
+ <h1 class="hero-t" data-ink-text><em>The</em><br>Torch</h1>
+ <div class="ink" data-ink="torch" aria-hidden="true"><div class="ink-spot"></div></div>
+ <header class="bar">
+  <a class="brand" href="#top">The Torch</a>
   <nav aria-label="Main">
-   <ul>
-    <li><a href="#inside">Latest</a></li>
-    <li><a href="#shelf-root" aria-current="page">Archive</a></li>
-    <li class="nav-puz"><a href="#games">Puzzles</a></li>
-    <li><a href="#about">About us</a></li>
-    <li><a class="join" href="#join">Write for us</a></li>
-   </ul>
+   <a href="#issues">Issues</a>
+   <a href="#puzzles">Puzzles</a>
+   <a href="#write">Write<span class="wide">&nbsp;for us</span></a>
   </nav>
+ </header>
+ <div class="dateline"><span>The student newspaper of Orkhon KhaSu International School</span><span class="wide">Ulaanbaatar, 2026–27</span></div>
+ <div class="lede">
+  <p id="issue-line">2026-2027 Issue 1</p>
+  <p class="xmas">Merry Christmas! <span class="xmas-how">Hold the snow to make a snowball. Throw it, or stack two for a snowman.</span></p>
  </div>
- <div class="wrap dateline">
-  <span>Ulaanbaatar · School year 2026–27</span>
-  <span>The student newspaper of Orkhon KhaSu International School</span>
- </div>
-</header>
+ <a class="hero-link" id="puzzle-link" href="#puzzles" hidden>Puzzles</a>
+</section>
 
-<main id="top">
- <section class="wrap intro" aria-labelledby="intro-h">
-  <h1 id="intro-h">All our <em>issues</em></h1>
-  <div class="lede">
-   <p>Written and edited by the students of Orkhon KhaSu.</p>
-   <p class="note"><span class="dot" aria-hidden="true"></span><span id="intro-no">Issue Nº 1</span></p>
-  </div>
- </section>
+<section class="sec issues" id="issues" aria-label="All our issues"></section>
 
- <section class="wrap" id="shelf-root" aria-label="Issue shelf"></section>
+<section class="sec inside" id="inside" aria-labelledby="inside-h"></section>
 
- <section class="inside" id="inside" aria-labelledby="inside-h"></section>
+<section class="sec puzzles" id="puzzles" aria-labelledby="puzzles-h"></section>
 
- <section id="games" class="games" aria-labelledby="games-h"></section>
+<section class="sec write" id="write">
+ <h2 class="write-t" data-ink-text>Write<br><em>for us</em></h2>
+ <div class="ink" data-ink="pencil" aria-hidden="true"><div class="ink-spot"></div></div>
+ <p>Want to write, draw, take photos or make puzzles for the next issue? Talk to our advisors, Ninjin G. and <span class="nb">Nandin-Erdene O.</span><br><br>Send feedback and comments to <a href="mailto:ninjin_g@orkhonschool.edu.mn">ninjin_g@orkhonschool.edu.mn</a></p>
+</section>
 </main>
 
-<footer class="foot">
- <div class="wrap foot-g">
-  <div class="foot-brand" id="about">
-   <p class="foot-mark">The Torch</p>
-   <p>The student newspaper of Orkhon KhaSu International School in Ulaanbaatar. Interviews, school news, corners for books, science, film, health and art, and puzzles at the back.</p>
-  </div>
-  <div id="join">
-   <h2>Write for us</h2>
-   <p>Want to write, draw, take photos or make puzzles for the next issue? Talk to our advisor, Ninjin G.</p>
-  </div>
-  <div>
-   <h2>Reading here</h2>
-   <p>Arrow keys move along the shelf and turn the pages. Prefer something calmer? Switch the shelf to flat, or the site to dark.</p>
-   <button class="chip" id="theme" type="button">Dark mode</button>
-  </div>
+<footer class="sec foot">
+ <div class="foot-about">
+  <p class="foot-mark">The Torch</p>
+  <p>The student newspaper of Orkhon KhaSu International School in Ulaanbaatar.</p>
  </div>
- <div class="wrap foot-base">
-  <span>© 2026–27 The Torch · Orkhon KhaSu International School</span>
-  <span>Advisor: Ninjin G.</span>
+ <span>Website made by Munkhtulga B., 2027A<br>© 2026–27 The Torch</span>
+ <div class="foot-set">
+  <button type="button" id="theme">Dark mode</button>
+  <a class="round" href="#top" aria-label="Back to top"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 15V3.5M3.5 9L9 3.5 14.5 9" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></a>
  </div>
 </footer>
 
 <dialog id="reader" aria-label="Issue reader"></dialog>
 
-<script src="js/issues.js"></script>
-<script src="js/page-flip.browser.js"></script>
-<script src="js/page-extras.js"></script>
-<script src="js/reader.js"></script>
-<script src="js/shelf.js"></script>
-<script src="js/page.js"></script>
-<script src="js/games-data.js"></script>
-<script src="js/games.js"></script>
+<script src="js/issues.js?v=10"></script>
+<script src="js/page-flip.browser.js?v=10"></script>
+<script src="js/page-extras.js?v=10"></script>
+<script src="js/reader.js?v=10"></script>
+<script src="js/shelf.js?v=10"></script>
+<script src="js/page.js?v=10"></script>
+<script src="js/games-data.js?v=10"></script>
+<script src="js/words.js?v=10"></script>
+<script src="js/games.js?v=10"></script>
+<script src="js/ink.js?v=10"></script>
+<script src="js/christmas-art.js?v=10"></script>
+<script src="js/christmas.js?v=10"></script>
+<script src="js/snow.js?v=10"></script>
 </body>
 </html>
