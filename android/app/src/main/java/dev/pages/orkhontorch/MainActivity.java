@@ -68,6 +68,7 @@ public class MainActivity extends Activity {
     private View fullScreen;
     private WebChromeClient.CustomViewCallback fullScreenDone;
     private long checkedAt = -CHECK_EVERY;
+    private long goneAt = -20000;
     private boolean checking, toldWebView;
     private int skippedApp;   // "Later" lasts until the app is started again
 
@@ -467,11 +468,18 @@ public class MainActivity extends Activity {
 
         @Override
         public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
-            // Android closed the page to free memory: start it again instead of crashing.
+            // Android closed the page to free memory: start it again instead of crashing. If that keeps happening, give up.
             leaveFullScreen();
             root.removeView(web);
             web.destroy();
             makeWeb();
+            long now = SystemClock.elapsedRealtime();
+            boolean again = now - goneAt < 20000;
+            goneAt = now;
+            if (again) {
+                finish();
+                return true;
+            }
             load();
             return true;
         }
