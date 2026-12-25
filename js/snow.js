@@ -1,7 +1,8 @@
 /* The Torch · Christmas snow for the top of the page. Runs only while <html data-season="christmas"> is set (see index.html).
-   Flakes fall and pile up on the headline, the line under the masthead and the ground, and melt at the torch.
+   Flakes fall and pile up on the headline, the line under the masthead and the ground, and melt at the torch;
+   fire bits knocked off the torch (js/ink.js) melt holes in it.
    The cursor brushes loose snow away. Press and hold to pack a snowball, let go to throw or place it: packed snow keeps its shape.
-   Three balls on top of each other become a snowman.
+   Two balls on top of each other become a snowman, a third makes it taller, a fourth is too heavy and it falls down.
    Lying snow is a grid of small cells (0 empty, 1 loose, 2 packed) that only does work where something moves;
    WebGL rounds the grid into smooth snow. Without WebGL there is no snow, and with reduced motion it lies still. */
 if (document.documentElement.dataset.season === "christmas") {
@@ -16,16 +17,16 @@ const prog = (v, f) => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, v], [
 // lying snow: white on top, a little blue inside, white again at the ground where it meets the next section
 const LIE = prog("attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}",
  "precision mediump float;uniform sampler2D t;uniform vec2 c;varying vec2 u;void main(){vec2 w=u-vec2(0.,.6*c.y);float d=texture2D(t,w).r,v=smoothstep(.26,.42,d);if(v<=0.)discard;float in_=texture2D(t,w-vec2(0.,2.2*c.y)).r;vec3 k=mix(vec3(1.),vec3(.80,.87,.95),in_*.62*smoothstep(1.,1.-7.*c.y,u.y));gl_FragColor=vec4(k*v,v);}");
-// flakes, crumbs and steam are soft dots (w up to 1 is how solid they are); w of 2 is a snowball
+// flakes, crumbs and steam are soft dots (w up to 1 is how solid they are), w below 0 is a drop of water, below -1 is slush, w of 2 is a snowball
 const DOT = prog("attribute vec4 p;uniform vec3 r;varying float a;void main(){gl_Position=vec4(p.x/r.x*2.-1.,1.-p.y/r.y*2.,0.,1.);gl_PointSize=max(1.5,p.z*2.*r.z);a=p.w;}",
- "precision mediump float;varying float a;void main(){vec2 d=gl_PointCoord*2.-1.;float q=length(d);if(q>1.)discard;if(a>1.5){float v=smoothstep(1.,.92,q);gl_FragColor=vec4(mix(vec3(1.),vec3(.76,.84,.93),smoothstep(-.3,1.3,d.y+d.x*.3))*v,v);}else{float v=a*smoothstep(1.,.35,q);gl_FragColor=vec4(v);}}");
+ "precision mediump float;varying float a;void main(){vec2 d=gl_PointCoord*2.-1.;float q=length(d);if(q>1.)discard;if(a>1.5){float v=smoothstep(1.,.92,q);gl_FragColor=vec4(mix(vec3(1.),vec3(.76,.84,.93),smoothstep(-.3,1.3,d.y+d.x*.3))*v,v);}else if(a<-1.){float v=(-a-1.)*smoothstep(1.,.25,q);gl_FragColor=vec4(vec3(.62,.80,.95)*v,v);}else if(a<0.){float v=-a*smoothstep(1.,.6,q);gl_FragColor=vec4(mix(vec3(.45,.72,.93),vec3(.93,.98,1.),smoothstep(.55,.1,length(d+vec2(.3,.35))))*v,v);}else{float v=a*smoothstep(1.,.35,q);gl_FragColor=vec4(v);}}");
 const uCell = gl.getUniformLocation(LIE, "c"), uSize = gl.getUniformLocation(DOT, "r"), quad = gl.createBuffer(), dotBuf = gl.createBuffer(), tex = gl.createTexture();
 gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
 [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR)); [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(k => gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE));
 gl.enableVertexAttribArray(0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 0);
 
-const flakes = [], crumbs = [], steam = [], balls = [];   // in the air
+const flakes = [], crumbs = [], steam = [], balls = [], thaw = [], water = [];   // in the air
 let hand = null, ptr = null, last = null;                 // the ball being held, and the cursor
 
 /* ---------- the grid ---------- */
@@ -69,11 +70,11 @@ function build() {
  const w = hero.clientWidth, h = hero.clientHeight; if (!w || !h) return;
  W = w; H = h; C = w < 700 ? 3 : 4; nx = Math.ceil(W / C); ny = Math.ceil(H / C);
  k = Math.min(1.25, devicePixelRatio || 1); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
- const n = nx * ny; g = new Uint8Array(n); solid = new Uint8Array(n); soft = new Uint8Array(n); inList = new Uint8Array(n); list = []; loosePacked.clear(); flakes.length = crumbs.length = steam.length = balls.length = placed.length = 0; men.splice(0).forEach(m => m.s.remove()); hand = null;
+ const n = nx * ny; g = new Uint8Array(n); solid = new Uint8Array(n); soft = new Uint8Array(n); inList = new Uint8Array(n); list = []; loosePacked.clear(); [flakes, crumbs, steam, balls, thaw, water, placed].forEach(a => { a.length = 0; }); men.splice(0).forEach(m => m.s.remove()); hand = null;
  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, nx, ny, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, soft);
  const at = hero.getBoundingClientRect(), c = document.createElement("canvas"); c.width = nx; c.height = ny;
  const q = c.getContext("2d", { willReadFrequently: true }); q.scale(1 / C, 1 / C);
- window.TorchInk.letters(q, hero.querySelector(".hero-t"), at);
+ window.TorchInk.letters(q, hero.querySelector(".hero-t"), at); if (window.TorchXmas) window.TorchXmas.solid(q);
  const line = hero.querySelector(".dateline").getBoundingClientRect(), y0 = Math.round((line.bottom - 6 - at.top) / C); ruleY = (y0 + 2) * C;
  const d = q.getImageData(0, 0, nx, ny).data; for (let i = 0; i < n; i++) if (d[i * 4 + 3] > 190) solid[i] = 1;
  for (let x = Math.round((line.left - at.left) / C); x < (line.right - at.left) / C; x++) solid[y0 * nx + x] = 1;
@@ -94,12 +95,16 @@ function build() {
 
 /* ---------- things in the air ---------- */
 const flake = y => ({ x: rnd() * W, y, r: 1.4 + rnd() * 1.9, v: 34 + rnd() * 46, s: rnd() * 6.28, far: rnd() < 0.35, rule: rnd() < 0.1, vx: 0, a: 1 });   // far flakes fall behind everything and never land
-const puff = (x, y, n, r) => { for (; n > 0 && steam.length < 40; n--) steam.push({ x: x + (rnd() - 0.5) * r, y: y + (rnd() - 0.5) * r, l: 0, r: 4 + rnd() * 6 }); };
-const crumb = (x, y, vx, vy) => { if (crumbs.length < 280) crumbs.push({ x, y, vx, vy, r: C * (0.45 + rnd() * 0.35) }); };
+const puff = (x, y, n, r) => { for (; n > 0 && steam.length < 70; n--) steam.push({ x: x + (rnd() - 0.5) * r, y: y + (rnd() - 0.5) * r, l: 0, r: 5 + rnd() * 8 }); };
+// melting: a bit of snow sags, shrinks and turns to water; some of it hangs as a drop, then falls
+const drip = (x, y, vx, vy, r) => { if (water.length < 170) water.push({ x, y, vx, vy, r, l: 0, hang: vy ? 0 : 0.15 + rnd() * 0.45 }); };
+const thawAt = (x, y) => { if (thaw.length < 420) thaw.push({ x: x + (rnd() - 0.5) * C, y: y + (rnd() - 0.5) * C, l: 0, s: 0.45 + rnd() * 0.5 }); if (rnd() < 0.2) drip(x, y + C, 0, 0, 1.6 + rnd() * 1.5); };
+const thawCell = i => { put(i, 0); thawAt((i % nx + 0.5) * C, ((i / nx | 0) + 0.5) * C); };
+const crumb = (x, y, vx, vy) => { if (crumbs.length < 700) crumbs.push({ x, y, vx, vy, r: C * (0.45 + rnd() * 0.35) }); };
 function land(x, y, most) {   // one flake settles, unless the pile is deep enough
  const i = cell(x, y); if (!free(i)) return;
  let d = 0, j = i + nx; while (j < nx * ny && !g[j] && !solid[j] && d < 3) { j += nx; d++; } d = 0; while (j < nx * ny && g[j] && d <= most) { j += nx; d++; }
- if (d < (j >= nx * ny - nx ? 64 / C : most)) { put(i, 1); if (rnd() < 0.5 && i % nx && free(i - 1)) put(i - 1, 1); }
+ if (d < (j >= nx * ny - nx ? 64 / C : most)) { put(i, 1); for (let m = j >= nx * ny - nx && d < 7 ? 7 : rnd() * 2 | 0; m > 0; m--) { const q = i + (rnd() * 7 | 0) - 3; if (free(q)) put(q, 1); } }   // bare ground fills up again sooner
 }
 const size = n => C * Math.sqrt(n / Math.PI) * 1.08;
 function splat(b) {
@@ -109,13 +114,32 @@ function splat(b) {
  if (!fast) stack({ x: b.x, y: b.y, r: size(b.n) });
  for (let j = fast ? b.n * 0.45 : 2; j > 0; j--) crumb(b.x, b.y - 2, (rnd() - 0.5) * 380 - b.vx * 0.12, -rnd() * 260 - Math.abs(b.vy) * 0.08);
 }
-/* three balls on top of each other make a snowman: a face for the top one, a scarf and arms below */
+/* a ball on top of another makes a snowman: a face for the top one, a scarf and arms below. Three hold; a fourth is too heavy. */
 const placed = [], men = [];
 function stack(b) {
- b.on = placed.findLast(q => Math.abs(q.x - b.x) < q.r * 0.8 && q.y - b.y > (q.r + b.r) * 0.45 && q.y - b.y < (q.r + b.r) * 1.6);
+ b.on = placed.findLast(q => !gone(q) && Math.abs(q.x - b.x) < q.r * 0.8 && q.y - b.y > (q.r + b.r) * 0.45 && q.y - b.y < (q.r + b.r) * 1.6);
  placed.push(b); if (placed.length > 60) placed.shift();
- const body = b.on; if (!body || !body.on || body.head) return;
- body.head = b;
+ const pile = tower(b); if (pile.length > 3) collapse(pile); else dress(b);
+}
+const tower = b => { const a = []; for (; b && !gone(b) && a.length < 9; b = b.on) a.push(b); return a; };
+function collapse(pile) {   // it wobbles for a moment, then comes down as loose snow
+ men.forEach(m => { if (pile.includes(m.spots[0])) m.s.classList.add("heavy"); });
+ setTimeout(() => {
+  pile.forEach((q, n) => {
+   for (let y = Math.max(0, (q.y - q.r * 1.15) / C | 0); y <= Math.min(ny - 1, (q.y + q.r * 1.15) / C); y++) for (let x = Math.max(0, (q.x - q.r * 1.25) / C | 0); x <= Math.min(nx - 1, (q.x + q.r * 1.25) / C); x++) {
+    const i = y * nx + x; if (!g[i] || solid[i]) continue;
+    if (rnd() < 0.62 && crumbs.length < 690) { put(i, 0); crumb(x * C, y * C, (rnd() - 0.5) * 760, -rnd() * (90 + 50 * (pile.length - n))); } else { g[i] = 1; wake(i); }
+   }
+   const at = placed.indexOf(q); if (at >= 0) placed.splice(at, 1);
+  });
+  for (let i = men.length - 1; i >= 0; i--) if (men[i].spots.some(q => pile.includes(q))) men.splice(i, 1)[0].s.remove();
+ }, 420);
+}
+function dress(b) {
+ const body = b.on; if (!body) return;
+ const under = men.findIndex(m => m.spots[0] === body);
+ if (under >= 0) men.splice(under, 1)[0].s.remove();   // the old head becomes the body
+ else if (men.some(m => tower(body).some(q => m.spots.includes(q)))) return;   // one face for each stack
  const s = document.createElement("div"), u = b.r, by = (body.y - b.y) / u, br = body.r / u; s.className = "snowman"; s.setAttribute("aria-hidden", "true");
  s.style.cssText = `left:${b.x}px;top:${b.y}px;width:${u * 8}px;height:${u * 8}px`;
  const bx = (body.x - b.x) / u, L = bx - br * 0.8, R = bx + br * 0.8;
@@ -126,9 +150,16 @@ function stack(b) {
 }
 const gone = q => { let n = 0; for (let a = 0; a < 8; a++) if (g[cell(q.x + Math.cos(a * 0.785) * q.r * 0.6, q.y + Math.sin(a * 0.785) * q.r * 0.6)]) n++; return n < 5; };
 function check() {   // a snowman that was knocked down loses its things
- for (let i = men.length - 1; i >= 0; i--) if (men[i].spots.some(gone)) { men[i].s.remove(); men[i].spots[1].head = null; men.splice(i, 1); }
+ for (let i = men.length - 1; i >= 0; i--) if (men[i].spots.some(gone)) { const { s, spots: [head, body] } = men.splice(i, 1)[0]; s.remove(); if (gone(head) && !gone(body) && body.on && !gone(body.on)) dress(body); }
 }
-function melt(x, y, n) { puff(x, y, Math.min(8, n), 10 + n); if (window.TorchInk.flare) window.TorchInk.flare(x, y, n); }
+function melt(x, y, n) { puff(x, y, Math.min(14, n), 20 + n * 0.2); const R = size(n); for (let j = Math.min(90, n); j > 0; j--) { const a = rnd() * 6.28, q = Math.sqrt(rnd()) * R; thawAt(x + Math.cos(a) * q, y + Math.sin(a) * q); } for (let j = Math.min(16, n / 8); j > 0; j--) drip(x, y, (rnd() - 0.5) * 260, -60 - rnd() * 190, 1.8 + rnd() * 2); if (window.TorchInk.flare) window.TorchInk.flare(x, y, n); }
+
+function burn(x, y, r) {
+ const R = r + C * 1.6, L = Math.ceil(R / C); let n = 0;
+ for (let b = -L; b <= L; b++) for (let a = -L; a <= L; a++) { const X = x + a * C, Y = y + b * C; if ((a * a + b * b) * C * C > R * R || X < 0 || X >= W || Y < 0 || Y >= H) continue; const i = cell(X, Y); if (g[i]) { n++; if (rnd() < 0.3) thawCell(i); } }
+ if (n && rnd() < 0.7) puff(x, y - r, 1, r * 2);
+ return n > 0;
+}
 
 function step(dt, t) {
  let vx = 0, vy = 0;
@@ -139,7 +170,7 @@ function step(dt, t) {
   if (ptr && speed > 60) { const d = Math.exp(-((f.x - ptr.x) ** 2 + (f.y - ptr.y) ** 2) / 9000); f.vx += vx * d * dt * 2.4; f.y += clamp(vy * d * dt * 0.25, -4, 4); }
   f.vx *= Math.exp(-1.4 * dt); f.x += (f.vx + Math.sin(t * 0.8 + f.s) * 14 + 5) * dt; f.y += f.v * dt;
   if (f.x < -8) f.x = W + 6; if (f.x > W + 8) f.x = -6;
-  if (hot(f.x, f.y, 1.05)) { f.a -= dt * 3.2; if (f.a <= 0) { if (rnd() < 0.5) puff(f.x, f.y, 1, 2); gone = true; } }
+  if (hot(f.x, f.y, 1.05)) { f.a -= dt * 3.2; f.y += f.v * dt * 0.6; if (f.a <= 0) { puff(f.x, f.y, 1, 2); gone = true; } }
   else if (!f.far && (f.y > ruleY || f.rule) && blocked(f.x, f.y + 2)) { land(f.x, f.y - C * 0.5, f.y < ruleY ? 2 : 6); gone = true; }
   if (gone || f.y > H + 4) flakes[i] = flake(-6 - rnd() * 30);
  }
@@ -163,6 +194,7 @@ function step(dt, t) {
   for (let j = 0; j < n && !done; j++) {
    b.x += b.vx * dt / n; b.y += b.vy * dt / n;
    if (hot(b.x, b.y, 0.8)) { melt(b.x, b.y, b.n); done = true; }
+   else if (window.TorchXmas && window.TorchXmas.hit(b.x, b.y)) { for (let a = b.n / 3; a > 0; a--) crumb(b.x, b.y, (rnd() - 0.5) * 420, -rnd() * 300); done = true; }
    else for (let a = 0; a < 8 && !done; a++) if (blocked(b.x + Math.cos(a * 0.785) * r, b.y + Math.sin(a * 0.785) * r)) { splat(b); done = true; }
   }
   if (done || b.x < -60 || b.x > W + 60) balls.splice(i, 1);
@@ -171,22 +203,35 @@ function step(dt, t) {
   const c = crumbs[i], px = c.x, py = c.y; c.vy += 820 * dt; c.vx *= Math.exp(-0.9 * dt); const n = Math.ceil(Math.hypot(c.vx, c.vy) * dt / C) || 1; let done = false;
   for (let j = 0; j < n && !done; j++) {
    const ox = c.x, oy = c.y; c.x += c.vx * dt / n; c.y += c.vy * dt / n;
-   if (hot(c.x, c.y, 0.9)) { if (rnd() < 0.3) puff(c.x, c.y, 1, 3); done = true; }
+   if (hot(c.x, c.y, 0.9)) { thawAt(c.x, c.y); if (rnd() < 0.3) puff(c.x, c.y, 1, 3); done = true; }
    else if (blocked(c.x, c.y)) { const q = cell(ox, oy); if (free(q)) put(q, 1); done = true; }
   }
   if (done || c.x < -9 || c.x > W + 9) crumbs.splice(i, 1);
  }
- for (let i = steam.length - 1; i >= 0; i--) { const s = steam[i]; s.l += dt / 1.1; s.y -= 46 * dt; s.x += Math.sin(t * 3 + s.r) * 10 * dt; if (s.l >= 1) steam.splice(i, 1); }
+ for (let i = thaw.length - 1; i >= 0; i--) { const q = thaw[i]; q.l += dt / q.s; q.y += (6 + 26 * q.l) * dt; if (q.l >= 1) thaw.splice(i, 1); }
+ for (let i = water.length - 1; i >= 0; i--) {
+  const w = water[i]; if (w.hang > 0) { w.hang -= dt; w.y += 5 * dt; continue; }
+  w.l += dt; w.vy += 760 * dt; const oy = w.y; w.x += w.vx * dt; w.y += w.vy * dt;
+  if (hot(w.x, w.y, 0.7) && w.l > 0.25) { puff(w.x, w.y, 1, 2); water.splice(i, 1); }
+  else if (w.y >= H - 1 || (w.l > 0.06 && blocked(w.x, w.y))) { if (w.r > 1.5) for (let j = 0; j < 3; j++) drip(w.x, oy - 2, (rnd() - 0.5) * 150, -50 - rnd() * 90, 0.9 + rnd() * 0.5); water.splice(i, 1); }
+  else if (w.l > 3) water.splice(i, 1);
+ }
+ for (let i = steam.length - 1; i >= 0; i--) { const s = steam[i]; s.l += dt / 1.6; s.y -= (58 - 24 * s.l) * dt; s.x += Math.sin(t * 3 + s.r) * 10 * dt; if (s.l >= 1) steam.splice(i, 1); }
+ // fire bits that fall off the torch melt their way down through the snow
+ if (window.TorchInk.embers) window.TorchInk.embers(burn);
  // lying snow close to the flame melts away
- for (let j = 0; j < 40; j++) { const x = heat.x + (rnd() - 0.5) * heat.rx * 3, y = heat.y + (rnd() - 0.5) * heat.ry * 2.6; if (x < 0 || x >= W || y < 0 || y >= H || !hot(x, y, 1.3)) continue; const i = cell(x, y); if (g[i]) { put(i, 0); if (rnd() < 0.15) puff(x, y, 1, 2); } }
+ for (let j = 0; j < 40; j++) { const x = heat.x + (rnd() - 0.5) * heat.rx * 3, y = heat.y + (rnd() - 0.5) * heat.ry * 2.6; if (x < 0 || x >= W || y < 0 || y >= H || !hot(x, y, 1.3)) continue; const i = cell(x, y); if (g[i]) { thawCell(i); if (rnd() < 0.15) puff(x, y, 1, 2); } }
  settle(); settle(); if (men.length) check();
 }
 
-let pts = new Float32Array(4 * 640);
+let pts = new Float32Array(4 * 1500);
 function draw() {
  gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT);
- let n = 0; const dot = (x, y, r, a) => { if (n < 640) { pts[n * 4] = x; pts[n * 4 + 1] = y; pts[n * 4 + 2] = r; pts[n * 4 + 3] = a; n++; } };
- steam.forEach(s => dot(s.x, s.y, s.r * (0.6 + s.l * 1.4), 0.2 * (1 - s.l)));
+ let n = 0; const dot = (x, y, r, a) => { if (n < 1500) { pts[n * 4] = x; pts[n * 4 + 1] = y; pts[n * 4 + 2] = r; pts[n * 4 + 3] = a; n++; } };
+ steam.forEach(s => dot(s.x, s.y, s.r * (0.6 + s.l * 1.9), 0.3 * Math.min(1, s.l * 6) * (1 - s.l)));
+ thaw.forEach(q => { const r = C * (1.7 - q.l * 0.9); dot(q.x, q.y, r, -1.001 - 0.8 * Math.min(1, (1 - q.l) * 2.5)); if (q.l < 0.6) dot(q.x, q.y, r, 1 - q.l / 0.6); });
+ water.forEach(w => { const r = w.r * (w.hang > 0 ? 1.1 - w.hang : 1); dot(w.x, w.y, r * 1.35, -0.95); if (w.vy > 130) dot(w.x - w.vx * 0.008, w.y - w.vy * 0.012, r * 0.9, -0.6); });
+ flakes.forEach(f => f.a < 1 && dot(f.x, f.y, f.r * 1.3, -0.8 * f.a));
  flakes.forEach(f => dot(f.x, f.y, f.r * (f.far ? 0.75 : 1) * (0.4 + 0.6 * f.a), (f.far ? 0.42 : 0.95) * f.a));
  crumbs.forEach(c => dot(c.x, c.y, c.r * 1.3, 1));
  balls.forEach(b => dot(b.x, b.y, size(b.n), 2)); if (hand) dot(hand.x, hand.y, size(hand.n), 2);
@@ -216,12 +261,17 @@ const spot = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX 
 const near = p => { for (const [x, y, d] of RING) { if (d > 36) return false; const X = p.x + x * C, Y = p.y + y * C; if (X >= 0 && X < W && Y >= 0 && Y < H && g[cell(X, Y)]) return true; } return false; };
 const grab = p => { ptr = p; last = { ...p }; hand = { x: p.x, y: p.y, n: 1, vx: 0, vy: 0, max: W < 700 ? 190 : 260 }; hero.classList.add("holding"); };
 const drop = () => { hero.classList.remove("holding"); if (!hand) return; if (hand.n >= 4) balls.push({ x: hand.x, y: hand.y, n: hand.n | 0, vx: clamp(hand.vx, -1700, 1700), vy: clamp(hand.vy, -1700, 1700) }); hand = null; };
+// a tree that is clicked drops its snow
+const rustle = p => {
+ const X = window.TorchXmas, t = X && X.treeAt(p.x, p.y); if (!t) return; X.shake(t);
+ for (let y = Math.max(0, t.y / C | 0); y < Math.min(ny - 12, (t.y + t.h) / C); y++) for (let x = Math.max(0, t.x / C | 0); x < Math.min(nx, (t.x + t.w) / C); x++) { const i = y * nx + x; if (g[i] && rnd() < 0.75) { put(i, 0); crumb(x * C, y * C, (rnd() - 0.5) * 160, -rnd() * 90); } }
+};
 let look = 0;
 document.addEventListener("pointermove", e => {
  if (!W || calm.matches || e.pointerType === "touch") return;
  ptr = spot(e); if (!hand && e.timeStamp - look > 90) { look = e.timeStamp; hero.classList.toggle("snowy", ptr.y > 0 && ptr.y < H && near(ptr)); }
 }, { passive: true });
-hero.addEventListener("pointerdown", e => { if (!W || calm.matches || e.button || e.pointerType === "touch" || e.target.closest("a,button")) return; e.preventDefault(); grab(spot(e)); });
+hero.addEventListener("pointerdown", e => { if (!W || calm.matches || e.button || e.pointerType === "touch" || e.target.closest("a,button")) return; e.preventDefault(); const p = spot(e); rustle(p); grab(p); });
 ["pointerup", "pointercancel", "blur"].forEach(n => window.addEventListener(n, e => { if (e.pointerType !== "touch") drop(); }));
 html.addEventListener("pointerleave", () => { if (!hand) ptr = last = null; });
 // on a phone a swipe still scrolls: hold a finger still for a moment to pick up snow

@@ -15,5 +15,42 @@
 
 .snowman{position:absolute;z-index:1;translate:-50% -50%;pointer-events:none;animation:dress .45s cubic-bezier(.2,1.5,.4,1)}
 .snowman svg{display:block;width:100%;height:100%;overflow:visible}
+.snowman.heavy svg{animation:heavy .42s ease-in both}
+@keyframes heavy{25%{transform:rotate(3deg)}50%{transform:rotate(-5deg)}75%{transform:rotate(6deg) translateY(2%)}100%{transform:rotate(-7deg) translateY(4%)}}
 @keyframes dress{from{opacity:0;transform:translateY(-14px)}}
 @media(prefers-reduced-motion:reduce){.xmas-how{display:none}}   /* the snow lies still then */
+
+/* trees, ornaments, Santa, stockings, presents (js/christmas.js) */
+.xm-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.xm-sky svg,.xm-hang svg,.xm-socks svg,.xm-wood svg{display:block;width:100%;height:auto;overflow:visible}
+.xm-tree{position:absolute;transform-origin:50% 96%}
+.shake{animation:shake .7s ease-out}
+@keyframes shake{15%{transform:rotate(2.6deg)}35%{transform:rotate(-2.2deg)}55%{transform:rotate(1.4deg)}75%{transform:rotate(-.7deg)}}
+.xm-hang{position:absolute;left:0;right:0;height:0;z-index:2;pointer-events:none}
+.xm-ball{position:absolute;top:0;width:34px;margin-left:-17px;transform-origin:50% 0}
+.xm-ball i{display:block;width:4px;margin:0 auto -2px;background:var(--ink)}
+.xm-santa{position:absolute;left:0;width:300px;animation:fly 15s linear both}
+.xm-santa svg{animation:bob 1.7s ease-in-out infinite alternate}
+@keyframes fly{from{transform:translateX(-320px)}to{transform:translateX(calc(var(--go) + 40px))}}
+@keyframes bob{from{transform:translateY(-7px) rotate(-1.5deg)}to{transform:translateY(9px) rotate(1.5deg)}}
+.xm-toss{position:absolute;left:0;top:0}
+.xm-toss.gone{opacity:0;transition:opacity .4s .4s}
+.xm-socks{position:absolute;z-index:3;top:0;right:var(--pad);width:min(440px,100% - 2*var(--pad));display:flex;justify-content:space-between}
+.xm-sock{width:74px;margin-top:-6px;cursor:pointer;transform-origin:50% 0}
+.xm-sock:nth-child(odd){transform:rotate(3deg)}.xm-sock:nth-child(even){transform:rotate(-3deg)}
+.tug{animation:tug .6s ease-out}
+@keyframes tug{20%{transform:translateY(9px) scaleY(1.06)}45%{transform:rotate(9deg)}70%{transform:rotate(-6deg)}}
+@media(hover:hover){.xm-sock:hover{filter:brightness(1.1)}}
+.xm-wood{position:absolute;right:var(--pad);bottom:0;width:330px;height:220px;pointer-events:none}
+.xm-wood>div{position:absolute;bottom:0}
+.xm-wood .t1{right:0;width:92px}.xm-wood .t2{right:78px;width:134px}.xm-wood .g1{right:222px;width:48px}.xm-wood .g2{right:52px;width:38px}
+@media(max-width:1199px){.xm-ball:nth-child(-n+2),.xm-ball:last-child{display:none}}
+@media(max-width:899px){.xm-hang{display:none}}
+@media(max-width:760px){
+ .xm-santa{width:210px}
+ .xm-sock{width:58px}
+ [data-season=christmas] .inside{padding-top:112px}
+ .xm-wood{width:120px;height:140px;right:8px}
+ .xm-wood .t1,.xm-wood .g1{display:none}.xm-wood .t2{right:0;width:84px}.xm-wood .g2{right:74px;width:28px}
+}
+@media(prefers-reduced-motion:reduce){.shake,.tug{animation:none}}

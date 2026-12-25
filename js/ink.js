@@ -155,6 +155,13 @@ function figure(box) {
   leave() { ptr = last = null; },
   // something cold hit the fire (js/snow.js): the flame jumps. x and y are in the section's own pixels
   flare(x, y, n) { if (geo && !calm.matches) { f.busy = then; const p = Math.min(420, 90 + n * 3); fl.splat((x - geo.ox) / geo.z - EDGE, (y - geo.oy) / geo.z - EDGE, 30, dx => [dx * p / 60, -p]); } },
+  // the loose fire bits, in the section's own pixels; where touch() says one is in snow it slows down and burns out sooner
+  embers(touch) {
+   if (geo && loose) for (let i = 0; i < N; i++) if (mode[i] === 1) {
+    const j = i * 6, left = 1 - ball[j + 4] / ball[j + 5];
+    if (touch(geo.ox + ball[j] * geo.z, geo.oy + ball[j + 1] * geo.z, (6.5 + (i % 7) * 1.3) * geo.z * 0.6 * Math.min(1, left * 3.2))) { ball[j + 2] *= 0.8; ball[j + 3] *= 0.72; ball[j + 4] += 0.012; }
+   }
+  },
   frame(t) {
    if (!geo) return;
    let dt = Math.min(0.06, Math.max(0.001, t - then)); then = t;
@@ -241,7 +248,7 @@ function figure(box) {
 
 /* ---------- run only what is on screen ---------- */
 const figs = layers.map(figure).filter(Boolean), fire = figs.find(f => f.box.dataset.ink === "torch");
-window.TorchInk = { letters, flare: fire && fire.flare };
+window.TorchInk = { letters, flare: fire && fire.flare, embers: fire && fire.embers };
 if (figs.length) {
  let raf = 0, n = 0, prev = 0, slow = 0;
  const asleep = () => html.classList.contains("reader-open") || !figs.some(f => f.on);

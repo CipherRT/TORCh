@@ -31,7 +31,8 @@
 .on .b-dim{opacity:0}
 .on.ok .b-face::before{content:"";position:absolute;z-index:1;inset:0 -60%;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.5) 50%,transparent 58%);transform:translateX(-100%);animation:glint 7s ease-in-out 2s infinite}
 @keyframes glint{26%,100%{transform:translateX(100%)}}
-.b-spine{position:absolute;inset:0;padding:calc(16*var(--u)) 0;display:flex;flex-direction:column;align-items:center;gap:calc(14*var(--u));background:linear-gradient(90deg,rgba(0,0,0,.2),rgba(255,255,255,.14) 22%,transparent 60%,rgba(0,0,0,.22)),var(--bg);font:600 clamp(10px,calc(17*var(--u)),20px)/1.1 var(--ui)}
+/* opacity just under 1: otherwise Chrome leaves out the lower half of the spines on sharp screens */
+.b-spine{transform-style:flat!important;opacity:.999;position:absolute;inset:0;padding:calc(16*var(--u)) 0;display:flex;flex-direction:column;align-items:center;gap:calc(14*var(--u));background:linear-gradient(90deg,rgba(0,0,0,.2),rgba(255,255,255,.14) 22%,transparent 60%,rgba(0,0,0,.22)),var(--bg);font:600 clamp(10px,calc(17*var(--u)),20px)/1.1 var(--ui)}
 .b-spine span+span{writing-mode:vertical-rl;font-family:var(--serif);font-style:italic;white-space:nowrap}
 .on .b-spine{color:transparent}
 @media(hover:hover){
