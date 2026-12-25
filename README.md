@@ -26,7 +26,7 @@ To see how fast the page runs on a device, add `#fps` to the address. A small co
 | `js/shelf.js`, `css/shelf.css` | The bookshelf |
 | `js/reader.js`, `css/reader.css` | The flip-book reader |
 | `js/page-extras.js` | The playable puzzles on an issue's puzzle page |
-| `js/games.js`, `js/games-data.js`, `css/games.css` | The Puzzles section and its puzzles |
+| `js/games.js`, `js/games-data.js`, `js/words.js`, `css/games.css` | The Puzzles section: 100 crosswords, 300 sudokus and Torch word |
 | `js/ink.js` | The red flame, book and pencil that move with the cursor (WebGL) |
 | `js/page.js`, `css/base.css` | The rest of the page: colours, type, the Inside list, dark mode |
 | `fonts/` | The numerals in the big "Nº 1" (part of Playfair Display, OFL, see `fonts/torch-numerals.LICENSE.txt`) |
@@ -34,7 +34,7 @@ To see how fast the page runs on a device, add `#fps` to the address. A small co
 
 ## After changing the CSS or JavaScript
 
-Browsers keep old files for about ten minutes. In `index.html`, raise the number in every `?v=3` by one, so visitors get the new page and its new files together. Changes to issues or text don't need this.
+Browsers keep old files for about ten minutes. In `index.html`, raise the number in every `?v=4` by one, so visitors get the new page and its new files together. Changes to issues or text don't need this.
 
 ## Add an issue
 
