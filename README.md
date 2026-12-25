@@ -29,6 +29,7 @@ To see how fast the page runs on a device, add `#fps` to the address. A small co
 | `js/games.js`, `js/games-data.js`, `js/words.js`, `css/games.css` | The Puzzles section: 100 crosswords, 300 sudokus and Torch word |
 | `js/ink.js` | The red flame, book and pencil that move with the cursor (WebGL) |
 | `js/snow.js`, `js/christmas.js`, `js/christmas-art.js`, `css/christmas.css` | The Christmas look, 1 December to 7 January: snow, trees, Santa, stockings (add `#christmas` to the address to see it at any time) |
+| `img/icon/`, `site.webmanifest` | The icon and name for the browser tab and for "Add to Home Screen" |
 | `img/christmas/` | The Christmas pictures. How they were made: `docs/christmas-pictures/` |
 | `js/page.js`, `css/base.css` | The rest of the page: colours, type, the Inside list, dark mode |
 | `fonts/` | The numerals in the big "Nº 1" (part of Playfair Display, OFL, see `fonts/torch-numerals.LICENSE.txt`) |
