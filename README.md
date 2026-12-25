@@ -4,6 +4,8 @@ Website of The Torch, the student newspaper of Orkhon KhaSu International School
 
 It is a plain static site with no build step.
 
+**Editing the site in the browser? Read the [editing guide](GUIDE.md).**
+
 ## Run it locally
 
 ```
@@ -28,7 +30,7 @@ Then open http://localhost:8000. Opening `index.html` straight from the folder w
 ## Add an issue
 
 1. Make a folder in `issues/`, such as `issues/2027-03/`.
-2. Put in `page-01.webp`, `page-02.webp` and so on, matching `thumb-01.webp` files, and `cover.webp`. Pages are A4 portrait.
+2. Put in `page-01.webp`, `page-02.webp` and so on, matching `thumb-01.webp` files, and `cover.webp`. With `thumbs: false` in its entry, an issue needs only the page pictures. Pages are A4 portrait.
 3. In `js/issues.js`, replace that issue's `soon: true` line with a full entry like the ones already there.
 
 An issue with `html: true` also has `html/page-01.html` and so on, which show its pages as real text. Its `.webp` pages are then only placeholders while the text loads.

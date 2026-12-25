@@ -1,7 +1,8 @@
 {
-/* The Torch: every issue on the shelf, newest first.
+/* The Torch: every issue on the shelf, left to right. The highest "no" that can be read is the newest.
    To publish an issue: put page-01 … page-NN, thumb-01 … and cover in issues/<folder>/,
-   then replace its "soon" line below with a full entry like issue-1. */
+   then replace its "soon" line below with a full entry like issue-1.
+   With thumbs: false, the page pictures are also used as the cover and thumbnails. */
 window.TORCH = {
  issues: [
   /* older issues from before the numbered ones: old: true + label; they stand to the left and are never "the newest" */

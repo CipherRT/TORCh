@@ -98,7 +98,7 @@ const ext = () => issue.ext || "jpg";
 const pageSrc = k => `${issue.folder}/page-${pad(k + 1)}.${ext()}`;
 // extra-sharp copies for the zoom view, when an issue has them (issue.hd: true → <folder>/hd/page-NN)
 const zoomSrc = k => issue.hd ? `${issue.folder}/hd/page-${pad(k + 1)}.${ext()}` : pageSrc(k);
-const thumbSrc = k => `${issue.folder}/thumb-${pad(k + 1)}.${ext()}`;
+const thumbSrc = k => issue.thumbs === false ? pageSrc(k) : `${issue.folder}/thumb-${pad(k + 1)}.${ext()}`;
 const htmlSrc = k => `${issue.folder}/html/page-${pad(k + 1)}.html`;
 
 /* pages visible together for page index i (mirrors StPageFlip's showCover spreads) */

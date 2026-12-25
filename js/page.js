@@ -22,7 +22,10 @@ const svg = (vb, d) => {
 /* ── inside this issue ── */
 const root = document.getElementById("inside");
 const list = (window.TORCH && Array.isArray(window.TORCH.issues)) ? window.TORCH.issues : [];
-const issue = list.find(i => i && !i.soon && !i.old && i.pages > 0);
+// the newest issue is the readable one with the highest number
+const issue = list.filter(i => i && !i.soon && !i.old && i.pages > 0).sort((a, b) => (b.no || 0) - (a.no || 0))[0];
+const introNo = document.getElementById("intro-no");
+if (introNo && issue && issue.no) introNo.textContent = "Issue Nº " + issue.no;
 
 if (root && !issue) root.hidden = true;
 if (root && issue) {
@@ -91,7 +94,7 @@ if (root && issue) {
   b.type = "button";
   b.setAttribute("aria-label", "Open page " + (k + 1));
   const img = el("img");
-  img.src = `${folder}/thumb-${pad(k + 1)}.${ext}`;
+  img.src = `${folder}/${issue.thumbs === false ? "page" : "thumb"}-${pad(k + 1)}.${ext}`;
   img.alt = "";
   img.loading = "lazy";
   img.decoding = "async";

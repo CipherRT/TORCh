@@ -113,7 +113,7 @@ function build() {
     const cover = el("div", "sh-face sh-cover");
     if (ok) {
       const img = el("img", null, { alt: "", draggable: "false", decoding: "async" });
-      img.src = `${b.folder}/cover.${b.ext || "jpg"}`;
+      img.src = `${b.folder}/${b.thumbs === false ? "page-01" : "cover"}.${b.ext || "jpg"}`;
       cover.append(img);
     } else {
       cover.classList.add("is-blank");
@@ -486,7 +486,8 @@ function build() {
 
   /* ---------- go ---------- */
   layout();
-  let first = books.findIndex(k => k.ok && !k.b.old);
+  let first = -1;   // start on the newest issue: the readable one with the highest number
+  books.forEach((k, i) => { if (k.ok && !k.b.old && (first < 0 || (k.b.no || 0) > (books[first].b.no || 0))) first = i; });
   if (first < 0) first = books.findIndex(k => k.ok);
   if (first < 0) first = 0;
   const intro = !flat && !reduce.matches;
