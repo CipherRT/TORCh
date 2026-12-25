@@ -1,0 +1,36 @@
+# The Torch
+
+Website of The Torch, the student newspaper of Orkhon KhaSu International School in Ulaanbaatar. Issues stand on a shelf of 3D books and open in a flip-book reader.
+
+It is a plain static site with no build step.
+
+## Run it locally
+
+```
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000. Opening `index.html` straight from the folder won't work fully, because the reader loads pages over HTTP.
+
+## What's where
+
+| Path | What it is |
+|---|---|
+| `index.html` | The page itself |
+| `js/issues.js` | The list of issues on the shelf |
+| `issues/<folder>/` | Each issue's pages, thumbnails and cover |
+| `js/shelf.js`, `css/shelf.css` | The bookshelf |
+| `js/reader.js`, `css/reader.css` | The flip-book reader |
+| `js/page-extras.js` | The playable puzzles on an issue's puzzle page |
+| `js/games.js`, `js/games-data.js` | The Puzzles section and its puzzles |
+| `js/page-flip.browser.js` | The StPageFlip 2.0.7 library, not to be edited (MIT, see `js/page-flip.LICENSE.txt`) |
+
+## Add an issue
+
+1. Make a folder in `issues/`, such as `issues/2027-03/`.
+2. Put in `page-01.webp`, `page-02.webp` and so on, matching `thumb-01.webp` files, and `cover.webp`. Pages are A4 portrait.
+3. In `js/issues.js`, replace that issue's `soon: true` line with a full entry like the ones already there.
+
+An issue with `html: true` also has `html/page-01.html` and so on, which show its pages as real text. Its `.webp` pages are then only placeholders while the text loads.
+
+After changing puzzles, run `node docs/check-games.mjs`.
