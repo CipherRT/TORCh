@@ -120,6 +120,9 @@ html.reader-open, html:has(#reader[open]) { overflow: hidden; }
  min-width: 0 !important; min-height: 0 !important; max-width: none !important;
 }
 .rd-host .stf__wrapper { position: relative; width: 100%; height: 100%; padding: 0 !important; }
+/* StPageFlip hides pages that are not showing with display: none, so each page turn had to lay out
+   two pages of text from scratch, and the turn stuttered as it started. Keep them laid out, just unseen. */
+.rd-host .rd-page[style*="display: none"] { display: block !important; visibility: hidden; }
 
 .rd-page { background: var(--rd-paper); overflow: hidden; }
 .rd-page > img {
@@ -135,6 +138,7 @@ html.reader-open, html:has(#reader[open]) { overflow: hidden; }
  position: absolute; left: 0; top: 0; width: 794px; height: 1123px;
  transform: scale(var(--tps, 1)); transform-origin: 0 0;
  overflow: hidden; pointer-events: none;
+ contain: strict;   /* a page's text never changes the layout around it, which keeps page turns light */
  user-select: none; -webkit-user-select: none;
  color: #111010; color-scheme: light;
  text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
@@ -242,7 +246,9 @@ html.reader-open, html:has(#reader[open]) { overflow: hidden; }
 .rd-thumb[aria-current] img { box-shadow: 0 0 0 2px var(--rd-fire); }
 
 /* ---------- opening ---------- */
-.rd-dialog.rd-in .rd-stage { animation: rd-rise .45s cubic-bezier(.2, .8, .2, 1); }
+/* the book rises in once the pages in view are ready, so laying out their text never makes it stutter */
+.rd-dialog.rd-in .rd-stage:not(.is-loading) { animation: rd-rise .5s cubic-bezier(.2, .8, .2, 1); }
+.rd-dialog.rd-in .rd-stage.is-loading .rd-loading { animation: rd-fade .35s ease-out; }
 .rd-dialog.rd-in .rd-id, .rd-dialog.rd-in .rd-nav, .rd-dialog.rd-in .rd-tools, .rd-dialog.rd-in .rd-strip { animation: rd-fade .35s ease-out; }
 @keyframes rd-rise { from { opacity: 0; transform: translateY(16px) scale(.985); } }
 @keyframes rd-fade { from { opacity: 0; } }

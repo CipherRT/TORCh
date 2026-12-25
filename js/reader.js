@@ -92,6 +92,7 @@ let loadState = [], queue = [], active = 0, loadedCount = 0, loadToken = 0;
 let zoom = 0;            // 0 = off, else scale factor
 let htmlMode = false;    // pages are real HTML text (issue.html): <folder>/html/page-NN.html, scaled into each page
 let returnFocus = null, weEnteredFs = false, dirty = 0;
+let holdUntil = 0;       // while the reader opens, only the pages in view load, so the opening stays smooth
 
 const readable = it => !!(it && !it.soon && it.pages > 0 && it.folder);
 const ext = () => issue.ext || "jpg";
@@ -326,11 +327,26 @@ function prioritise() {
  queue.sort((a, b) => Math.abs(a - c) - Math.abs(b - c));
  pump();
 }
+/* the pages in view, plus the one under the next turn */
+function inView() {
+ const s = spreadOf(cur), need = s.slice();
+ if (s[s.length - 1] + 1 < N) need.push(s[s.length - 1] + 1);
+ return need;
+}
+let pumpLater = 0;
 function pump() {
  const tok = loadToken;
+ const wait = holdUntil - performance.now();
+ const need = wait > 0 ? inView() : null;
  while (active < 4 && queue.length) {
-  const k = queue.shift();
-  if (loadState[k]) continue;
+  const k = queue[0];
+  if (loadState[k]) { queue.shift(); continue; }
+  if (need && !need.includes(k)) {
+   clearTimeout(pumpLater);
+   pumpLater = setTimeout(pump, wait + 20);
+   break;
+  }
+  queue.shift();
   loadState[k] = 1; active++;
   const img = imgs[k];
   const done = ok => {
@@ -353,6 +369,22 @@ function pump() {
 /* an HTML page: fetch the fragment, wait for its pictures and fonts, then show it over the picture of the page.
    The picture (page-NN.webp) is only fetched if the HTML is slow (a placeholder) or fails (the fallback). */
 const wait = ms => new Promise(r => setTimeout(r, ms));
+/* Putting a page of text into the book costs a layout. Do one page per frame, and pages out of view
+   only when the browser is idle, so turning and opening never wait behind it. */
+let slotChain = Promise.resolve();
+function insertSlot(k) {
+ if (inView().includes(k)) return new Promise(r => requestAnimationFrame(() => r()));
+ const calm = () => performance.now() >= holdUntil && (!flip || flip.getState() === "read");
+ slotChain = slotChain.then(() => new Promise(r => {
+  const tryNow = () => {
+   if (!calm()) { setTimeout(tryNow, 150); return; }   // never in the middle of a page turn
+   if (window.requestIdleCallback) requestIdleCallback(() => calm() ? r() : tryNow(), { timeout: 600 });
+   else requestAnimationFrame(() => r());
+  };
+  tryNow();
+ }));
+ return slotChain;
+}
 function loadHtml(k, tok, done, viaImage) {
  const el = pageEls[k], img = imgs[k], tp = el.querySelector(".tp");
  let over = false;
@@ -361,25 +393,27 @@ function loadHtml(k, tok, done, viaImage) {
   img.onload = () => { img.onload = null; if (!over) el.classList.add("is-ph"); };
   img.src = pageSrc(k);
  }, 900);
- fetch(htmlSrc(k)).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); }).then(t => {
-  if (tok !== loadToken) return;
-  const tpl = D.createElement("template");
-  tpl.innerHTML = t;   // our own files (issues/<folder>/html), not user input
-  tp.replaceChildren(tpl.content);
-  return Promise.race([pageReady(tp), wait(8000)]).then(() => {
+ fetch(htmlSrc(k)).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(t => tok === loadToken && insertSlot(k).then(() => t))
+  .then(t => {
+   if (!t || tok !== loadToken) return;
+   const tpl = D.createElement("template");
+   tpl.innerHTML = t;   // our own files (issues/<folder>/html), not user input
+   tp.replaceChildren(tpl.content);
+   return Promise.race([pageReady(tp), wait(8000)]).then(() => {
+    if (tok !== loadToken) return;
+    over = true; clearTimeout(ph);
+    el.classList.add("is-html");
+    img.removeAttribute("src"); img.onload = null;
+    done(true);
+   });
+  }).catch(() => {
    if (tok !== loadToken) return;
    over = true; clearTimeout(ph);
-   el.classList.add("is-html");
-   img.removeAttribute("src"); img.onload = null;
-   done(true);
+   tp.textContent = "";
+   el.classList.remove("is-ph");
+   viaImage();
   });
- }).catch(() => {
-  if (tok !== loadToken) return;
-  over = true; clearTimeout(ph);
-  tp.textContent = "";
-  el.classList.remove("is-ph");
-  viaImage();
- });
 }
 /* pictures decoded and every font face the page uses loaded (only the scripts its text needs) */
 function pageReady(tp) {
@@ -412,6 +446,8 @@ function checkReady() {
  if (s[s.length - 1] + 1 < N) need.push(s[s.length - 1] + 1);   // the page under the next turn
  if (need.every(k => loadState[k] === 2) || loadedCount === N) {
   stage.classList.remove("is-loading");
+  // the book now rises into view (CSS); let that finish before the other pages load
+  if (!reduced()) holdUntil = Math.max(holdUntil, performance.now() + 600);
   loadingEl.setAttribute("aria-hidden", "true");
   dirty = 6;
   strip.querySelectorAll("img[data-src]").forEach(im => { im.src = im.dataset.src; im.removeAttribute("data-src"); });
@@ -492,6 +528,7 @@ function open(x, page) {
   const a = D.activeElement;
   returnFocus = a && a !== D.body && !R.contains(a) ? a : null;
   try { R.showModal(); } catch (e) { R.setAttribute("open", ""); }
+  holdUntil = reduced() ? 0 : performance.now() + 500;   // the opening animation takes .45s
   root.classList.add("reader-open");
   R.classList.remove("rd-in"); void R.offsetWidth; R.classList.add("rd-in");
  }
