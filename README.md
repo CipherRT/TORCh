@@ -32,6 +32,10 @@ To see how fast the page runs on a device, add `#fps` to the address. A small co
 | `fonts/` | The numerals in the big "Nº 1" (part of Playfair Display, OFL, see `fonts/torch-numerals.LICENSE.txt`) |
 | `js/page-flip.browser.js` | The StPageFlip 2.0.7 library, not to be edited (MIT, see `js/page-flip.LICENSE.txt`) |
 
+## After changing the CSS or JavaScript
+
+Browsers keep old files for about ten minutes. In `index.html`, raise the number in every `?v=2` by one, so visitors get the new page and its new files together. Changes to issues or text don't need this.
+
 ## Add an issue
 
 1. Make a folder in `issues/`, such as `issues/2027-03/`.
