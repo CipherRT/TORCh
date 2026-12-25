@@ -90,8 +90,19 @@ function build() {
   if (solid[y0 * nx + x] && bump(x * 1.7) > -0.1) put((y0 - 1) * nx + x, 1);
  }
  for (let j = 0; j < 200; j++) settle();
- const many = calm.matches ? 0 : clamp(W * H / 9500, 45, 170); for (let j = 0; j < many; j++) flakes.push(flake(rnd() * H));
+ for (let j = many(); j > 0; j--) flakes.push(flake(rnd() * H));
 }
+
+/* ---------- how hard it snows: the button under the greeting goes through these ---------- */
+const FALLS = [{ say: "More snow", n: 1, v: 1, wind: 5, deep: 1 }, { say: "Even more snow", n: 2.6, v: 1.25, wind: 16, deep: 1.7 }, { say: "Less snow", n: 6.5, v: 1.7, wind: 60, deep: 2.6 }];
+let fall = FALLS[0];
+const many = () => calm.matches ? 0 : clamp(W * H / 9500, 45, 170) * fall.n | 0;
+const more = document.createElement("button"); more.type = "button"; more.className = "xmas-more"; more.textContent = fall.say;
+more.addEventListener("click", () => {
+ fall = FALLS[(FALLS.indexOf(fall) + 1) % FALLS.length]; more.textContent = fall.say;
+ for (let j = many() - flakes.length; j > 0; j--) flakes.push(flake(-rnd() * H * 0.7));   // the extra ones come in from above; with less snow the spare ones just aren't replaced
+});
+hero.querySelector(".lede").append(more);
 
 /* ---------- things in the air ---------- */
 const flake = y => ({ x: rnd() * W, y, r: 1.4 + rnd() * 1.9, v: 34 + rnd() * 46, s: rnd() * 6.28, far: rnd() < 0.35, rule: rnd() < 0.1, vx: 0, a: 1 });   // far flakes fall behind everything and never land
@@ -104,7 +115,7 @@ const crumb = (x, y, vx, vy) => { if (crumbs.length < 700) crumbs.push({ x, y, v
 function land(x, y, most) {   // one flake settles, unless the pile is deep enough
  const i = cell(x, y); if (!free(i)) return;
  let d = 0, j = i + nx; while (j < nx * ny && !g[j] && !solid[j] && d < 3) { j += nx; d++; } d = 0; while (j < nx * ny && g[j] && d <= most) { j += nx; d++; }
- if (d < (j >= nx * ny - nx ? 64 / C : most)) { put(i, 1); for (let m = j >= nx * ny - nx && d < 7 ? 7 : rnd() * 2 | 0; m > 0; m--) { const q = i + (rnd() * 7 | 0) - 3; if (free(q)) put(q, 1); } }   // bare ground fills up again sooner
+ if (d < (j >= nx * ny - nx ? 64 * fall.deep / C : most)) { put(i, 1); for (let m = j >= nx * ny - nx && d < 7 ? 7 : rnd() * 2 | 0; m > 0; m--) { const q = i + (rnd() * 7 | 0) - 3; if (free(q)) put(q, 1); } }   // bare ground fills up again sooner
 }
 const size = n => C * Math.sqrt(n / Math.PI) * 1.08;
 function splat(b) {
@@ -168,11 +179,11 @@ function step(dt, t) {
  for (let i = flakes.length - 1; i >= 0; i--) {
   const f = flakes[i]; let gone = false;
   if (ptr && speed > 60) { const d = Math.exp(-((f.x - ptr.x) ** 2 + (f.y - ptr.y) ** 2) / 9000); f.vx += vx * d * dt * 2.4; f.y += clamp(vy * d * dt * 0.25, -4, 4); }
-  f.vx *= Math.exp(-1.4 * dt); f.x += (f.vx + Math.sin(t * 0.8 + f.s) * 14 + 5) * dt; f.y += f.v * dt;
+  f.vx *= Math.exp(-1.4 * dt); f.x += (f.vx + Math.sin(t * 0.8 + f.s) * 14 + fall.wind) * dt; f.y += f.v * fall.v * dt;
   if (f.x < -8) f.x = W + 6; if (f.x > W + 8) f.x = -6;
   if (hot(f.x, f.y, 1.05)) { f.a -= dt * 3.2; f.y += f.v * dt * 0.6; if (f.a <= 0) { puff(f.x, f.y, 1, 2); gone = true; } }
-  else if (!f.far && (f.y > ruleY || f.rule) && blocked(f.x, f.y + 2)) { land(f.x, f.y - C * 0.5, f.y < ruleY ? 2 : 6); gone = true; }
-  if (gone || f.y > H + 4) flakes[i] = flake(-6 - rnd() * 30);
+  else if (!f.far && (f.y > ruleY || f.rule) && blocked(f.x, f.y + 2)) { land(f.x, f.y - C * 0.5, f.y < ruleY ? 2 : 6 * fall.deep); gone = true; }
+  if (gone || f.y > H + 4) { if (flakes.length > many()) flakes.splice(i, 1); else flakes[i] = flake(-6 - rnd() * 30); }
  }
  // brushing: moving fast through loose snow kicks some of it up
  if (ptr && !hand && speed > 130) {
@@ -224,10 +235,10 @@ function step(dt, t) {
  settle(); settle(); if (men.length) check();
 }
 
-let pts = new Float32Array(4 * 1500);
+let pts = new Float32Array(4 * 2400);
 function draw() {
  gl.viewport(0, 0, cv.width, cv.height); gl.clear(gl.COLOR_BUFFER_BIT);
- let n = 0; const dot = (x, y, r, a) => { if (n < 1500) { pts[n * 4] = x; pts[n * 4 + 1] = y; pts[n * 4 + 2] = r; pts[n * 4 + 3] = a; n++; } };
+ let n = 0; const dot = (x, y, r, a) => { if (n < 2400) { pts[n * 4] = x; pts[n * 4 + 1] = y; pts[n * 4 + 2] = r; pts[n * 4 + 3] = a; n++; } };
  steam.forEach(s => dot(s.x, s.y, s.r * (0.6 + s.l * 1.9), 0.3 * Math.min(1, s.l * 6) * (1 - s.l)));
  thaw.forEach(q => { const r = C * (1.7 - q.l * 0.9); dot(q.x, q.y, r, -1.001 - 0.8 * Math.min(1, (1 - q.l) * 2.5)); if (q.l < 0.6) dot(q.x, q.y, r, 1 - q.l / 0.6); });
  water.forEach(w => { const r = w.r * (w.hang > 0 ? 1.1 - w.hang : 1); dot(w.x, w.y, r * 1.35, -0.95); if (w.vy > 130) dot(w.x - w.vx * 0.008, w.y - w.vy * 0.012, r * 0.9, -0.6); });
