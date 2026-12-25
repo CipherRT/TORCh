@@ -92,8 +92,9 @@ public class MainActivity extends Activity {
     }
 
     /** Phones with a 90 or 120 Hz screen often run apps at 60: ask for the fastest, at the same resolution. */
+    @SuppressWarnings("deprecation")
     private void fastestScreen() {
-        Display d = Build.VERSION.SDK_INT >= 30 ? getDisplay() : getWindowManager().getDefaultDisplay();
+        Display d = getWindowManager().getDefaultDisplay();
         if (d == null) return;
         Display.Mode now = d.getMode(), best = now;
         for (Display.Mode m : d.getSupportedModes()) {
