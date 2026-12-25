@@ -26,7 +26,7 @@ window.TORCH = {
      ["Celebration: Christmas and New Year", 15]
     ] },
   { id: "issue-1", no: 1, month: "December 2026", year: "2026–27", gamesPage: 12,
-    title: "Two teachers, in their own words",
+    title: "Get to know two of our teachers",
     pages: 13, folder: "issues/2026-12", ext: "webp", html: true,
     spine: "#111010", spineInk: "#f2efe9",
     toc: [
