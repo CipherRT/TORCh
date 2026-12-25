@@ -63,7 +63,11 @@ Keep every quote mark, comma and bracket. If one is missing, the shelf comes up 
 
 ## Change the words on the main page
 
-Open [index.html](index.html) and edit it the same way as an issue page. The "About us" and "Write for us" text is near the bottom.
+Open [index.html](index.html) and edit it the same way as an issue page. The "2026-2027 Issue 1" line at the top comes from `year` and `no` in `js/issues.js`, and the "Write for us" text is near the bottom.
+
+## The Christmas look
+
+It comes on by itself from 1 December to 7 January. The dates are near the top of [index.html](index.html), in the small script that starts with "Christmas look". To switch it off, delete that script, from `<script>` to `</script>`.
 
 ## If something breaks
 

@@ -5,8 +5,8 @@
  --u: .2px;
  --pz-ink: #1c3d8f;          /* blue ballpoint */
  --pz-red: #c4261d;
- --pz-stamp: #b8321a;        /* stamp-pad red, near the flame orange */
- --pz-fire: #ee5a1b;
+ --pz-stamp: #d42a08;        /* stamp-pad red, near the flame orange */
+ --pz-fire: #d42a08;
  --pz-hand: "Caveat", "Segoe Print", "Bradley Hand", "Comic Neue", cursive;
  position: absolute; inset: 0; z-index: 2;
  pointer-events: none;
@@ -30,7 +30,7 @@
 }
 .pz-cell.is-given { cursor: default; }
 .pz-cell.is-sel {
- background: rgba(238, 90, 27, .09);
+ background: rgba(212, 42, 8, .09);
  box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * 7)) var(--pz-fire);
 }
 .pz-cell.is-wrong { color: var(--pz-red); }
@@ -45,10 +45,10 @@
 .pz-lcell { position: absolute; border-radius: 50%; outline: none; }
 .pz-ov .pz-cell:focus-visible, .pz-ov .pz-lcell:focus-visible { outline: none; }   /* the cells draw their own ring */
 .pz-lcell:focus-visible { box-shadow: inset 0 0 0 max(2px, calc(var(--u) * 7)) var(--pz-fire); }
-.pz-lcell.is-anchor { box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * 6)) var(--pz-fire); background: rgba(238, 90, 27, .14); }
-.pz-band { stroke: rgba(238, 90, 27, .32); }
+.pz-lcell.is-anchor { box-shadow: inset 0 0 0 max(1.5px, calc(var(--u) * 6)) var(--pz-fire); background: rgba(212, 42, 8, .14); }
+.pz-band { stroke: rgba(212, 42, 8, .32); }
 .pz-band.is-shown { stroke: rgba(28, 61, 143, .16); }
-.pz-selband { stroke: rgba(238, 90, 27, .2); }
+.pz-selband { stroke: rgba(212, 42, 8, .2); }
 .pz-selband.is-miss { stroke: rgba(196, 38, 29, .22); }
 .pz-strike { stroke: var(--pz-ink); stroke-width: 7; opacity: .85; }
 .pz-strike.is-shown { opacity: .4; }
@@ -68,7 +68,7 @@
  border: max(1px, calc(var(--u) * 5)) solid currentColor; border-radius: max(2px, calc(var(--u) * 8));
  padding: .22em .45em .14em .55em;
  transform: translateY(-50%) rotate(-2.5deg);
- box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 3)) rgba(184, 50, 26, .22);
+ box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 3)) rgba(212, 42, 8, .22);
  background: rgba(247, 245, 240, .85);
 }
 .pz-score::before { content: "Quiz "; }
@@ -90,9 +90,9 @@
  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .pz-qin { padding-top: calc(var(--u) * 26); }
-@media (hover: hover) { .pz-qin:hover, .pz-ov .pz-qbtn:hover { background: rgba(238, 90, 27, .05); } }
+@media (hover: hover) { .pz-qin:hover, .pz-ov .pz-qbtn:hover { background: rgba(212, 42, 8, .05); } }
 .pz-qin:focus, .pz-qa.is-editing .pz-qbtn, .pz-ov .pz-qbtn:focus-visible {
- background: rgba(238, 90, 27, .07);
+ background: rgba(212, 42, 8, .07);
  box-shadow: inset 0 calc(var(--u) * -6) 0 var(--pz-fire);
  outline: none;
 }
@@ -126,7 +126,7 @@
  background: transparent; color: var(--pz-stamp);
  font: 700 max(10px, calc(var(--u) * 36)) / 1 var(--ui, Inter, system-ui, sans-serif);
  letter-spacing: .14em; text-transform: uppercase; white-space: nowrap;
- box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 3)) rgba(184, 50, 26, .22);
+ box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 3)) rgba(212, 42, 8, .22);
  cursor: pointer;
  transform: rotate(.8deg);
 }
@@ -134,7 +134,7 @@
 .pz-ov .pz-btn:nth-child(2) { transform: rotate(-.6deg); }
 .pz-ov .pz-btn-main { background: var(--pz-stamp); color: #f7f5f0; box-shadow: none; transform: rotate(-1.4deg); }
 @media (hover: hover) {
- .pz-ov .pz-btn:hover { background: rgba(238, 90, 27, .12); }
+ .pz-ov .pz-btn:hover { background: rgba(212, 42, 8, .12); }
  .pz-ov .pz-btn-main:hover { background: #9f2a14; }
  }
 .pz-ov .pz-btn[data-armed] { background: #111010; color: #f7f5f0; border-color: #111010; }
@@ -175,16 +175,16 @@
  font: 400 16px/1.4 var(--body, "Source Serif 4", Georgia, serif);
  color-scheme: light;
 }
-.pz-sheet-k { margin: 0 0 4px; font: 600 11.5px/1.3 var(--ui, Inter, system-ui, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: #b8321a; }
+.pz-sheet-k { margin: 0 0 4px; font: 600 11.5px/1.3 var(--ui, Inter, system-ui, sans-serif); letter-spacing: .1em; text-transform: uppercase; color: #d42a08; }
 .pz-sheet-q { margin: 0 0 8px; font-size: 16px; }
 .pz-sheet-in {
  display: block; width: 100%; box-sizing: border-box; min-height: 48px;
  margin: 0 0 10px; padding: 6px 4px 2px;
  border: 0; border-bottom: 2px solid #111010; border-radius: 0; background: transparent;
  font: 600 26px/1.1 "Caveat", var(--body, "Source Serif 4"), Georgia, serif; color: #1c3d8f;
- outline: none; caret-color: #ee5a1b;
+ outline: none; caret-color: #d42a08;
 }
-.pz-sheet-in:focus { border-bottom-color: #ee5a1b; background: rgba(238, 90, 27, .06); }
+.pz-sheet-in:focus { border-bottom-color: #d42a08; background: rgba(212, 42, 8, .06); }
 .pz-sheet .pz-sheet-in:focus-visible { outline: none; }
 .pz-sheet-row { display: flex; gap: 8px; }
 .pz-sbtn {
@@ -193,8 +193,8 @@
  font: 600 14px/1 var(--ui, Inter, system-ui, sans-serif); cursor: pointer;
 }
 .pz-sbtn:disabled { opacity: .35; cursor: default; }
-.pz-sbtn-done { margin-left: auto; background: #b8321a; border-color: #b8321a; color: #f7f5f0; }
-.pz-sheet :focus-visible, .pz-pad :focus-visible { outline: 3px solid #ee5a1b; outline-offset: 2px; }
+.pz-sbtn-done { margin-left: auto; background: #d42a08; border-color: #d42a08; color: #f7f5f0; }
+.pz-sheet :focus-visible, .pz-pad :focus-visible { outline: 3px solid #d42a08; outline-offset: 2px; }
 
 @media (prefers-reduced-motion: no-preference) {
  .pz-band { animation: pz-ink .25s ease-out; }
