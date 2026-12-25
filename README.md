@@ -37,7 +37,7 @@ To see how fast the page runs on a device, add `#fps` to the address. A small co
 
 ## After changing the CSS or JavaScript
 
-Browsers keep old files for about ten minutes. In `index.html`, raise the number in every `?v=9` by one, so visitors get the new page and its new files together. Changes to issues or text don't need this.
+Browsers keep old files for about ten minutes. In `index.html`, raise the number in every `?v=10` by one, so visitors get the new page and its new files together. Changes to issues or text don't need this.
 
 ## Add an issue
 
