@@ -1,0 +1,77 @@
+import groovy.json.JsonOutput
+import java.security.MessageDigest
+
+plugins { id "com.android.application" version "8.13.2" }
+
+// The signing key is NOT in this public repository. Point TORCH_SIGNING at its signing.properties
+// (storeFile, storePassword, keyAlias, keyPassword). Phones only accept updates signed with the same key.
+def signingFile = System.getenv("TORCH_SIGNING") ? file(System.getenv("TORCH_SIGNING")) : null
+def signing = new Properties()
+if (signingFile) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace "dev.pages.orkhontorch"
+    compileSdk 36
+    defaultConfig {
+        applicationId "dev.pages.orkhontorch"
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName "1.0"
+        // where new versions of the app are published; -Preleases=... points a test build somewhere else
+        buildConfigField "String", "RELEASES", "\"${findProperty('releases') ?: 'https://github.com/CipherRT/TORCh/releases/latest/download/'}\""
+    }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    androidResources { noCompress += ["webp", "woff2"] }
+    signingConfigs {
+        if (signingFile) release {
+            storeFile new File(signingFile.parentFile, signing.storeFile)
+            storePassword signing.storePassword
+            keyAlias signing.keyAlias
+            keyPassword signing.keyPassword
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signingFile) signingConfig signingConfigs.release
+        }
+    }
+}
+
+/* Puts a copy of the website inside the app, with a list of every file and its git id.
+   The app later compares that list with the main branch and downloads only what changed. */
+abstract class BundleSite extends DefaultTask {
+    @Internal File site
+    @OutputDirectory abstract DirectoryProperty getOut()
+
+    // Keep in step with Sync.wanted()
+    static boolean wanted(String p) {
+        !(p.startsWith(".") || p.startsWith("docs/") || p.startsWith("android/") || p.endsWith(".md"))
+    }
+    String git(String... args) {
+        def p = (["git", "-C", site.path] + args.toList()).execute()
+        def text = p.text
+        if (p.waitFor() != 0) throw new GradleException("git ${args.join(' ')} failed")
+        text
+    }
+    @TaskAction void run() {
+        def dir = out.get().asFile
+        dir.deleteDir()
+        def files = new TreeMap()
+        git("ls-files", "-z").split("\0").findAll { wanted(it) }.each { p ->
+            byte[] b = new File(site, p).bytes
+            def md = MessageDigest.getInstance("SHA-1")
+            md.update("blob ${b.length}\0".getBytes("UTF-8")); md.update(b)
+            files[p] = md.digest().encodeHex().toString()
+            def to = new File(dir, "site/$p"); to.parentFile.mkdirs(); to.bytes = b
+        }
+        new File(dir, "site.json").text = JsonOutput.toJson([commit: git("merge-base", "HEAD", "origin/main").trim(), files: files])
+    }
+}
+def bundleSite = tasks.register("bundleSite", BundleSite) {
+    site = rootDir.parentFile
+    outputs.upToDateWhen { false }
+}
+androidComponents { onVariants(selector().all()) { v -> v.sources.assets.addGeneratedSourceDirectory(bundleSite, { it.out }) } }

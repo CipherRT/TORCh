@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">The Torch</string>
+    <string name="new_content">There\'s something new in The Torch.</string>
+    <string name="new_app">A new version of the app is out.</string>
+    <string name="update">Update</string>
+    <string name="later">Later</string>
+    <string name="downloading">Downloading… %1$d%%</string>
+    <string name="app_failed">The update didn\'t download. Check your internet and try again.</string>
+    <string name="install_failed">The update wasn\'t installed.</string>
+    <string name="old_webview">Your phone\'s Android System WebView is old, so The Torch may look wrong.</string>
+    <color name="torch_red">#C22D17</color>
+    <color name="paper">#F7ECD0</color>
+    <color name="bars">#171311</color>
+    <style name="Base" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/torch_red</item>
+        <item name="android:statusBarColor">@color/bars</item>
+        <item name="android:navigationBarColor">@color/bars</item>
+    </style>
+    <style name="App" parent="Base" />
+</resources>

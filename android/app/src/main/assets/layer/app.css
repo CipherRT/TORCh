@@ -1,0 +1,6 @@
+/* The Torch app: added after the website's own styles, only inside the Android app (see MainActivity.fromPhone). */
+*{-webkit-tap-highlight-color:transparent}
+.bk,.tick,.brand,.sh-big,.head,.rd-nav,.rd-tools,.rd-strip{user-select:none;-webkit-user-select:none}   /* a long swipe doesn't select words */
+.xm-santa,.xm-santa img{will-change:transform}
+.xm-warm{will-change:opacity}
+.rd-strip{overscroll-behavior:contain}
