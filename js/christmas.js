@@ -1,29 +1,29 @@
 /* The Torch · Christmas things: pine trees, ornaments, stockings, presents and Santa. The snow itself is js/snow.js.
-   The drawings are in js/christmas-art.js. Runs only while <html data-season="christmas"> is set (see index.html). All of it is decoration, hidden from screen readers.
+   The pictures are in js/christmas-art.js. Runs only while <html data-season="christmas"> is set (see index.html). All of it is decoration, hidden from screen readers.
    Snow settles on the trees. Click a tree to shake it, click Santa or hit him with a snowball for a present, pull a stocking for a sweet, poke the fire. */
 if (document.documentElement.dataset.season === "christmas") {
 const html = document.documentElement, hero = document.getElementById("top"), calm = matchMedia("(prefers-reduced-motion: reduce)");
-const { defs, PINE, pine, bauble, gift, sock, SWEETS, SANTA, hearth, FIRE } = window.TorchArt;
+const { TREES: KINDS, pine, bauble, gift, sock, SWEETS, SANTA, CABIN, HEARTH } = window.TorchArt;
 const layer = (cls, inner = "") => { const d = document.createElement("div"); d.className = cls; d.setAttribute("aria-hidden", "true"); d.innerHTML = inner; return d; };
 const pick = a => a[Math.random() * a.length | 0];
 
 /* ---------- the top of the page: trees, ornaments, Santa ---------- */
-const sky = layer("xm-sky"), hang = layer("xm-hang"); sky.innerHTML = defs(); hero.prepend(sky); hero.append(hang);
-const TREES = [{ at: 0.965, h: 300, dip: 6 }, { at: 0.855, h: 455, lit: true, dip: 0 }];   // at: across the page; h: height at 1440 wide
-const GIFTS = [["red", "cream"], ["green", "gold"], ["cream", "red"], ["gold", "red"]];
+const sky = layer("xm-sky"), hang = layer("xm-hang"); sky.append(layer("xm-forest")); hero.prepend(sky); hero.append(hang);
+const TREES = [{ at: 0.975, h: 400, kind: "a", dip: 22 }, { at: 0.855, h: 540, kind: "big", dip: 20 }];   // at: across the page; h: height at 1440 wide
+const GIFTS = ["red", "green", "cream", "gold"];
 let trees = [];
 function plant() {
  trees.forEach(t => t.el.remove()); trees = [];
  const W = hero.clientWidth, H = hero.clientHeight; if (W < 900) return;
- TREES.forEach(t => { const h = t.h * Math.min(1.15, W / 1440), w = h * 200 / 316, x = W * t.at - w / 2, y = H - 26 - h + t.dip, el = layer("xm-tree", pine(t.lit)); el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; sky.append(el); trees.push({ el, x, y, w, h, k: h / 316 }); });
+ TREES.forEach(t => { const h = t.h * Math.min(1.15, W / 1440), w = h * KINDS[t.kind].w / KINDS[t.kind].h, x = W * t.at - w / 2, y = H - 26 - h + t.dip, el = layer("xm-tree", pine(t.kind)); el.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; sky.append(el); trees.push({ el, x, y, w, h, kind: t.kind }); });
 }
 plant(); new ResizeObserver(plant).observe(hero);
-const treeAt = (x, y, all) => all.find(t => { const u = (y - t.y) / t.h, v = Math.abs(x - t.x - t.w / 2) / t.w; return u > 0.03 && u < 0.88 && v < 0.08 + u * 0.4; });
+const treeAt = (x, y, all) => all.find(t => { const u = (y - t.y) / t.h, v = Math.abs(x - t.x - t.w / 2) / t.w; return u > 0.03 && u < 0.88 && v < 0.04 + u * 0.4; });
 const shake = t => { t.el.classList.remove("shake"); void t.el.offsetWidth; t.el.classList.add("shake"); };
 
 // ornaments hang from the line under the masthead and swing when the cursor passes
-const HANG = [[0.27, 20, "red", 1], [0.32, 52, "gold", 0], [0.37, 26, "green", 2], [0.43, 44, "cream", 0], [0.49, 18, "red", 2], [0.73, 34, "green", 1], [0.785, 16, "gold", 0], [0.84, 48, "red", 0]];
-const swing = HANG.map(([x, drop, c, k]) => { const el = layer("xm-ball", `<i style="height:${drop}px"></i>${bauble(c, k)}`); el.style.left = x * 100 + "%"; hang.append(el); return { el, x, a: 0, v: 0, drop }; });
+const HANG = [[0.27, 20, "red"], [0.32, 52, "gold"], [0.37, 26, "green"], [0.43, 44, "cream"], [0.49, 18, "red"], [0.73, 34, "green"], [0.785, 16, "gold"], [0.84, 48, "red"]];
+const swing = HANG.map(([x, drop, c]) => { const el = layer("xm-ball", `<i style="height:${drop}px"></i>${bauble(c)}`); el.style.left = x * 100 + "%"; hang.append(el); return { el, x, a: 0, v: 0, drop }; });
 const hook = () => { const l = hero.querySelector(".dateline"); hang.style.top = l.offsetTop + l.offsetHeight - 1 + "px"; };
 hook(); new ResizeObserver(hook).observe(hero.querySelector(".dateline"));
 
@@ -47,7 +47,7 @@ function toss(box, art, x, y, vx, vy, w, floor, stay) {
 const place = f => { f.el.style.transform = `translate(${f.x - f.w / 2}px,${f.y - f.w * 0.9}px) rotate(${f.a}deg)`; };
 function present() {
  const r = santa.getBoundingClientRect(), h = hero.getBoundingClientRect(), x = r.left - h.left + r.width * 0.15; if (x < 20 || x > hero.clientWidth - 20) return;
- toss(sky, gift(...pick(GIFTS)), x, r.top - h.top + r.height * 0.7, 40, -120, hero.clientWidth < 900 ? 30 : 42, hero.clientHeight - 30, true);
+ toss(sky, gift(pick(GIFTS)), x, r.top - h.top + r.height * 0.7, 40, -120, hero.clientWidth < 900 ? 30 : 42, hero.clientHeight - 30, true);
 }
 let raf = 0, then = 0;
 function run() { if (!raf) { then = 0; raf = requestAnimationFrame(tick); } }
@@ -76,9 +76,9 @@ hero.addEventListener("pointerdown", e => {
 /* ---------- further down: a fireplace with stockings over the list of stories, a small wood by "Write for us" ---------- */
 const inside = document.getElementById("inside");
 if (inside && !inside.hidden) {
- const room = layer("xm-hearth", hearth() + `<div class="xm-fire">${FIRE}</div><div class="xm-warm"></div>`), fire = room.querySelector(".xm-fire");
- [["red", "green"], ["green", "red"], ["cream", "red"], ["gold", "red"]].forEach(([a, b], n) => {
-  const s = layer("xm-sock", sock(a, b)); s.style.left = [8.5, 29.5, 57, 78][n] + "%"; room.append(s);
+ const room = layer("xm-hearth", HEARTH + `<div class="xm-fire"><i></i></div><div class="xm-warm"></div>`), fire = room.querySelector(".xm-fire");
+ ["red", "green", "cream", "gold"].forEach((c, n) => {
+  const s = layer("xm-sock", sock(c)); s.style.left = [8.5, 29.5, 57, 78][n] + "%"; room.append(s);
   s.addEventListener("click", () => { s.classList.remove("tug"); void s.offsetWidth; s.classList.add("tug"); if (calm.matches) return; toss(room, pick(SWEETS), s.offsetLeft + s.offsetWidth * 0.5, s.offsetTop + s.offsetHeight * 0.6, (Math.random() - 0.5) * 60, -30, room.offsetWidth * 0.062, room.offsetHeight * 0.955, true); });
  });
  // poke the fire and it flares up with a few sparks
@@ -88,15 +88,17 @@ if (inside && !inside.hidden) {
  });
  inside.prepend(room);
 }
-const write = document.getElementById("write"), wood = write && layer("xm-wood", `<div class="t1">${pine()}</div><div class="t2">${pine(true)}</div><div class="g1">${gift("red", "cream")}</div><div class="g2">${gift("green", "gold")}</div>`);
-if (wood) write.prepend(wood);
+const write = document.getElementById("write"), wood = write && layer("xm-wood", `<div class="t3">${pine("b")}</div><div class="cabin">${CABIN}</div><div class="t1">${pine("a")}</div><div class="t2">${pine("big")}</div><div class="g1">${gift("red")}</div><div class="g2">${gift("green")}</div>`);
+if (wood) { const back = layer("xm-sky"); back.append(layer("xm-forest")); write.prepend(back, wood); }
+// the cream border, the darker corners and the paper grain of an old postcard
+[hero, inside, write].forEach(s => s && !s.hidden && s.append(layer("xm-paper")));
 // the trees of a section, with where they stand in it
-const grove = host => host === hero ? trees : [...wood.querySelectorAll(".t1,.t2")].filter(el => el.offsetWidth).map(el => ({ el, x: wood.offsetLeft + el.offsetLeft, y: wood.offsetTop + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, k: el.offsetWidth / 200 }));
+const grove = host => host === hero ? trees : [...wood.querySelectorAll(".t1,.t2")].filter(el => el.offsetWidth).map(el => ({ el, kind: el.className.startsWith("t1") ? "a" : "big", x: wood.offsetLeft + el.offsetLeft, y: wood.offsetTop + el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }));
 
 window.TorchXmas = {
  // js/snow.js draws the trees and presents into its map so that snow settles on them
  solid(g, host) {
-  grove(host).forEach(t => { g.save(); g.translate(t.x, t.y + 24 * t.k); g.scale(t.k, t.k); PINE.forEach(d => g.fill(new Path2D(d))); g.restore(); });
+  grove(host).forEach(t => { g.save(); g.translate(t.x, t.y); g.scale(t.w / 100, t.h / 100); g.fill(new Path2D(KINDS[t.kind].outline)); g.restore(); });
   if (host === write) wood.querySelectorAll(".g1,.g2").forEach(b => { if (b.offsetWidth) g.fillRect(wood.offsetLeft + b.offsetLeft, wood.offsetTop + b.offsetTop + b.offsetHeight * 0.32, b.offsetWidth, b.offsetHeight * 0.68); });
  },
  treeAt: (x, y, host) => treeAt(x, y, grove(host)), shake,

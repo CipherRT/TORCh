@@ -20,12 +20,12 @@ if (!gl) return;
 cv.className = "snow"; cv.setAttribute("aria-hidden", "true"); host.querySelector(".ink").after(cv);
 /* ---------- drawing ---------- */
 const prog = (v, f) => { const p = gl.createProgram(); [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]].forEach(([t, s]) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); }); gl.bindAttribLocation(p, 0, "p"); gl.linkProgram(p); return p; };
-// lying snow: white on top, a little blue inside, white again at the ground where it meets the next section
+// lying snow: cream like old paper, a little grey-green inside, cream again at the ground where it meets the next section
 const LIE = prog("attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}",
- "precision mediump float;uniform sampler2D t;uniform vec2 c;varying vec2 u;void main(){vec2 w=u-vec2(0.,.6*c.y);float d=texture2D(t,w).r,v=smoothstep(.26,.42,d);if(v<=0.)discard;float in_=texture2D(t,w-vec2(0.,2.2*c.y)).r;vec3 k=mix(vec3(1.),vec3(.80,.87,.95),in_*.62*smoothstep(1.,1.-7.*c.y,u.y));gl_FragColor=vec4(k*v,v);}");
+ "precision mediump float;uniform sampler2D t;uniform vec2 c;varying vec2 u;void main(){vec2 w=u-vec2(0.,.6*c.y);float d=texture2D(t,w).r,v=smoothstep(.26,.42,d);if(v<=0.)discard;float in_=texture2D(t,w-vec2(0.,2.2*c.y)).r;vec3 k=mix(vec3(.965,.925,.82),vec3(.70,.75,.70),in_*.62*smoothstep(1.,1.-7.*c.y,u.y));gl_FragColor=vec4(k*v,v);}");
 // flakes, crumbs and steam are soft dots (w up to 1 is how solid they are), w below 0 is a drop of water, below -1 is slush, w of 2 is a snowball
 const DOT = prog("attribute vec4 p;uniform vec3 r;varying float a;void main(){gl_Position=vec4(p.x/r.x*2.-1.,1.-p.y/r.y*2.,0.,1.);gl_PointSize=max(1.5,p.z*2.*r.z);a=p.w;}",
- "precision mediump float;varying float a;void main(){vec2 d=gl_PointCoord*2.-1.;float q=length(d);if(q>1.)discard;if(a>1.5){float v=smoothstep(1.,.92,q);gl_FragColor=vec4(mix(vec3(1.),vec3(.76,.84,.93),smoothstep(-.3,1.3,d.y+d.x*.3))*v,v);}else if(a<-1.){float v=(-a-1.)*smoothstep(1.,.25,q);gl_FragColor=vec4(vec3(.62,.80,.95)*v,v);}else if(a<0.){float v=-a*smoothstep(1.,.6,q);gl_FragColor=vec4(mix(vec3(.45,.72,.93),vec3(.93,.98,1.),smoothstep(.55,.1,length(d+vec2(.3,.35))))*v,v);}else{float v=a*smoothstep(1.,.35,q);gl_FragColor=vec4(v);}}");
+ "precision mediump float;varying float a;void main(){vec2 d=gl_PointCoord*2.-1.;float q=length(d);if(q>1.)discard;if(a>1.5){float v=smoothstep(1.,.92,q);gl_FragColor=vec4(mix(vec3(.965,.925,.82),vec3(.64,.69,.64),smoothstep(-.3,1.3,d.y+d.x*.3))*v,v);}else if(a<-1.){float v=(-a-1.)*smoothstep(1.,.25,q);gl_FragColor=vec4(vec3(.62,.76,.76)*v,v);}else if(a<0.){float v=-a*smoothstep(1.,.6,q);gl_FragColor=vec4(mix(vec3(.45,.72,.93),vec3(.93,.98,1.),smoothstep(.55,.1,length(d+vec2(.3,.35))))*v,v);}else{float v=a*smoothstep(1.,.35,q);gl_FragColor=vec4(vec3(.965,.925,.82)*v,v);}}");
 const uCell = gl.getUniformLocation(LIE, "c"), uSize = gl.getUniformLocation(DOT, "r"), quad = gl.createBuffer(), dotBuf = gl.createBuffer(), tex = gl.createTexture();
 gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
 gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -80,7 +80,7 @@ function build() {
  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.LUMINANCE, nx, ny, 0, gl.LUMINANCE, gl.UNSIGNED_BYTE, soft);
  const at = host.getBoundingClientRect(), c = document.createElement("canvas"); c.width = nx; c.height = ny;
  const q = c.getContext("2d", { willReadFrequently: true }); q.scale(1 / C, 1 / C);
- window.TorchInk.letters(q, host.querySelector("[data-ink-text]"), at); if (window.TorchXmas) window.TorchXmas.solid(q, host);
+ window.TorchInk.letters(q, host.querySelector("[data-ink-text]"), at);
  const line = top && host.querySelector(".dateline").getBoundingClientRect(), y0 = top ? Math.round((line.bottom - 6 - at.top) / C) : -1; ruleY = (y0 + 2) * C;
  const d = q.getImageData(0, 0, nx, ny).data; for (let i = 0; i < n; i++) if (d[i * 4 + 3] > 190) solid[i] = 1;
  if (top) for (let x = Math.round((line.left - at.left) / C); x < (line.right - at.left) / C; x++) solid[y0 * nx + x] = 1;
@@ -95,6 +95,8 @@ function build() {
   for (let j = 1; j <= ((top ? 44 : 30) + bump(x) * 12) / C; j++) if (!solid[(ny - j) * nx + x]) put((ny - j) * nx + x, 1);
   if (top && solid[y0 * nx + x] && bump(x * 1.7) > -0.1) put((y0 - 1) * nx + x, 1);
  }
+ // the trees have snow on them already, so only a little more settles there (2 in the map)
+ if (window.TorchXmas) { q.clearRect(0, 0, W, H); window.TorchXmas.solid(q, host); const t = q.getImageData(0, 0, nx, ny).data; for (let i = 0; i < n; i++) if (t[i * 4 + 3] > 190 && !solid[i] && !g[i]) solid[i] = 2; }
  for (let j = 0; j < 200; j++) settle();
  for (let j = many(); j > 0; j--) flakes.push(flake(rnd() * H));
 }
@@ -113,6 +115,7 @@ const crumb = (x, y, vx, vy) => { if (crumbs.length < 700) crumbs.push({ x, y, v
 function land(x, y, most) {   // one flake settles, unless the pile is deep enough
  const i = cell(x, y); if (!free(i)) return;
  let d = 0, j = i + nx; while (j < nx * ny && !g[j] && !solid[j] && d < 3) { j += nx; d++; } d = 0; while (j < nx * ny && g[j] && d <= most) { j += nx; d++; }
+ if (j < nx * ny && solid[j] === 2) most = Math.min(most, 1);
  if (d < (j >= nx * ny - nx ? 64 * fall.deep / C : most)) { put(i, 1); for (let m = j >= nx * ny - nx && d < 7 ? 7 : rnd() * 2 | 0; m > 0; m--) { const q = i + (rnd() * 7 | 0) - 3; if (free(q)) put(q, 1); } }   // bare ground fills up again sooner
 }
 const size = n => C * Math.sqrt(n / Math.PI) * 1.08;
