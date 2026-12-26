@@ -2,9 +2,9 @@
 
 An app around the website in this repository. It keeps a copy of the whole site on the phone, so it opens without internet.
 
-**New issues and edits need no app work.** Pushing to `main` is enough: the app looks at `main` when it is opened (at most every 10 minutes, or when someone presses "Check for updates" at the bottom of the page), downloads the files that changed, and offers an Update button.
+**New issues and edits need no app work.** Pushing to `main` is enough: the app looks at `main` when it is opened (at most every 10 minutes, or when someone presses "Check for updates" on the Write screen), downloads the files that changed, and offers an Update button.
 
-What the app changes on the page is in `app/src/main/assets/layer/` (app.css, app.js) and in `MainActivity.fromPhone`: softer page turns, the resting flame at full frame rate, and the footer button.
+What the app changes on the page is in `app/src/main/assets/layer/` (app.css, app.js) and in `MainActivity.fromPhone`: four screens with a bar at the bottom instead of one long page, snow that is picked up at once, softer page turns, the resting flame at full frame rate, and the "Check for updates" button (on the Write screen).
 
 ## Building
 

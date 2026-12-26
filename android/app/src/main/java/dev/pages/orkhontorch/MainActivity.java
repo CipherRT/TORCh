@@ -49,10 +49,10 @@ public class MainActivity extends Activity {
     private static final long CHECK_EVERY = 10 * 60 * 1000;
     private static final int NEEDS_WEBVIEW = 123;   // the first with light-dark(), which the site's colours use
 
-    /** Closes the zoom or the open issue. Answers true if there was one to close. */
-    private static final String CLOSE_READER =
+    /** Closes the zoom or the open issue, or goes to the Home screen. Answers true if it did one of these. */
+    private static final String GO_BACK =
             "(function(){var r=document.documentElement;"
-            + "if(!r.classList.contains('reader-open'))return false;"
+            + "if(!r.classList.contains('reader-open'))return !!(window.TorchAppBack&&TorchAppBack());"
             + "var z=document.getElementById('rd-zoom');"
             + "if(z&&z.getAttribute('aria-label')==='Exit zoom'){z.click();return true}"
             + "var c=document.getElementById('rd-close');if(!c)return false;c.click();return true})()";
@@ -188,7 +188,7 @@ public class MainActivity extends Activity {
         if (path.startsWith("__app/")) return answer(type(path), getAssets().open("layer/" + path.substring(6)));
         InputStream in = site.open(path);
         if (in == null) return null;   // not in this version: ask the website
-        if (path.equals("index.html") || path.equals("js/ink.js")) {
+        if (path.equals("index.html") || path.equals("js/ink.js") || path.equals("js/snow.js")) {
             String text;
             try (InputStream i = in) {
                 text = new String(Site.readAll(i), StandardCharsets.UTF_8);
@@ -196,6 +196,10 @@ public class MainActivity extends Activity {
             if (path.equals("index.html")) {
                 text = text.replace("</head>", "<link rel=\"stylesheet\" href=\"/__app/app.css\"></head>")
                         .replace("</body>", "<script src=\"/__app/app.js\"></script></body>");
+            } else if (path.equals("js/snow.js")) {
+                // On the website a finger has to rest a moment before it picks up snow, because it may be scrolling.
+                // Where the app has nothing to scroll, it picks up at once. If the line changes, the short wait is back.
+                text = text.replace("grab(from), 170)", "grab(from), document.documentElement.classList.contains(\"still\") ? 0 : 170)");
             } else {
                 // The website draws the resting flame at half speed to save work in the browser. Here it gets every frame.
                 // If that line ever changes this does nothing, and the flame moves as on the website.
@@ -324,7 +328,7 @@ public class MainActivity extends Activity {
         later.setTextColor(getColor(R.color.bars));
         FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(Math.min(dp(480), getResources().getDisplayMetrics().widthPixels - dp(24)),
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        at.bottomMargin = dp(14);
+        at.bottomMargin = dp(76);   // above the bar with the screens
         bar.setVisibility(View.GONE);
         root.addView(bar, at);
     }
@@ -357,7 +361,7 @@ public class MainActivity extends Activity {
             leaveFullScreen();
             return;
         }
-        web.evaluateJavascript(CLOSE_READER, closed -> {
+        web.evaluateJavascript(GO_BACK, closed -> {
             if ("true".equals(closed)) return;
             if (web.canGoBack()) web.goBack();
             else moveTaskToBack(true);
